@@ -120,6 +120,7 @@ export default function ServiceRequestScreen() {
   const [failure, setFailure] = useState<ServiceRequestError | null>(null);
   const [request, setRequest] = useState<ServiceRequest | null>(null);
   const requestKey = useRef<string | null>(null);
+  const submittedOnce = useRef(false);
   const sendingNow = useRef(false);
 
   useEffect(() => {
@@ -149,7 +150,10 @@ export default function ServiceRequestScreen() {
 
   function clearError(field: FormFieldName) {
     setErrors((current) => ({ ...current, [field]: undefined }));
-    requestKey.current = null;
+    // Depois da primeira tentativa, a mesma intenção conserva a chave para retry idempotente.
+    if (!submittedOnce.current) {
+      requestKey.current = null;
+    }
   }
 
   function choosePet(next: string) {
@@ -210,6 +214,7 @@ export default function ServiceRequestScreen() {
     if (!requestKey.current) {
       requestKey.current = newServiceRequestKey();
     }
+    submittedOnce.current = true;
     sendingNow.current = true;
     setSending(true);
     setFailure(null);

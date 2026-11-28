@@ -146,6 +146,17 @@ describe('Tela de detalhe do Host', () => {
     });
   });
 
+  test('tipo de prestador define visita, sem depender do filtro da busca', async () => {
+    mockedGet.mockResolvedValue({ data: { ...HOST, providerType: 'pet_sitter' } });
+    const user = await renderScreen({ id: HOST_ID });
+
+    await user.press(await screen.findByRole('button', { name: 'Solicitar visita' }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/solicitar-servico/[id]',
+      params: { id: HOST_ID, service: 'Pet Sitter' },
+    });
+  });
   test('404 mostra "Hospedagem não encontrada" e volta', async () => {
     mockedGet.mockRejectedValue(httpError(404));
     const user = await renderScreen({ id: HOST_ID });

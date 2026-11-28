@@ -3,10 +3,15 @@ import axios from 'axios';
 import { AmenityFilter, PetSize, ServiceType } from '../constants/search';
 import { backendApi } from './api';
 
+// Tipos de prestador que a futura busca de cuidadores devolverá (#564).
+export type ProviderType = 'hotel' | 'pet_sitter' | 'pet_walker';
+
 // Detalhes públicos de um Host, no formato do GET /api/v1/hosts/{id} do back-end (#479).
 // A API só manda cidade e bairro: rua, número e CEP nunca aparecem (LGPD).
 export type HostDetails = {
   id: string;
+  // Opcional até a API atual de Hosts ser substituída pela API de cuidadores (#564).
+  providerType?: ProviderType;
   name: string;
   description: string | null;
   pictureUrl: string | null;

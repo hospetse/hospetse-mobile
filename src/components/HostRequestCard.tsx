@@ -5,8 +5,10 @@ import { HostPendingReservation } from '../services/hostReservations';
 import { formatDate, formatIsoDateTime, fromIsoDate } from '../utils/calendar';
 import { formatCurrency } from '../utils/money';
 import { Icon } from './Icon';
+import { OutlineButton } from './OutlineButton';
 
 type HostRequestCardProps = {
+  onChat?: () => void;
   onPress?: () => void;
   request: HostPendingReservation;
 };
@@ -29,7 +31,7 @@ function petSubtitle(request: HostPendingReservation): string {
 }
 
 // Card de solicitação pendente, adaptado do card de reserva do Tutor para o Host.
-export function HostRequestCard({ onPress, request }: HostRequestCardProps) {
+export function HostRequestCard({ onChat, onPress, request }: HostRequestCardProps) {
   const content = (
     <>
       <View style={styles.topRow}>
@@ -87,12 +89,17 @@ export function HostRequestCard({ onPress, request }: HostRequestCardProps) {
     </>
   );
 
-  return onPress ? (
-    <TouchableOpacity accessibilityRole="button" onPress={onPress} style={styles.card}>
-      {content}
-    </TouchableOpacity>
-  ) : (
-    <View style={styles.card}>{content}</View>
+  return (
+    <View style={styles.card}>
+      {onPress ? (
+        <TouchableOpacity accessibilityRole="button" onPress={onPress}>
+          {content}
+        </TouchableOpacity>
+      ) : (
+        <View>{content}</View>
+      )}
+      {onChat ? <OutlineButton icon="chat" onPress={onChat} title="Falar com o Tutor" /> : null}
+    </View>
   );
 }
 

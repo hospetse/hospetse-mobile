@@ -439,3 +439,28 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Verificação:** `npx tsc --noEmit` passou; `npm test -- --runInBand --testTimeout=15000` passou com 17 suítes e 154 testes; bundle web já validado na Task 534 antes da rota de acompanhamento.
 - **Ficou pendente:** integração real depende do backend; validação manual no Expo Go; commit e PR.
 - **Commits / PR:** ainda não commitado nem enviado.
+
+## 2026-11-16: Solicitação de visita ou passeio no Mobile (#565)
+- **Objetivo:** implementar o fluxo do Tutor para solicitar visita de Pet Sitter ou passeio de Pet Walker.
+- **Branch:** `feature/565-implementar-a-solicitacao-de-visita-ou-passeio-no-mobile`, baseada no `develop` após o PR 106 (`89702bd`).
+- **Arquivos:** criada a rota `app/solicitar-servico/[id].tsx`, os componentes `ServiceDateModal` e `ServiceRequestSuccess`, o serviço simulado `serviceRequests.ts` e os testes `service-request-test.tsx`; ajustados o detalhe do Host, os resultados, `TutorReservationCard` e o contrato simulado de `tutorReservations.ts`.
+- **O que mudou:** a busca com Pet Sitter ou Pet Walker encaminha para a nova tela; o Tutor escolhe pet, data, horário e endereço, informa instruções quando estará ausente, vê medicamentos apenas quando o serviço simulado oferece o cuidado, confere o preço e cria uma solicitação com status `requested` em Minhas contratações.
+- **Decisões:** DT-36.
+- **Verificação:** `npx tsc --noEmit`, 21 suítes e 211 testes Jest, `npx expo install --check`, `npx expo-doctor` com 20/20 e `npx expo export --platform web` com 1031 módulos passaram. O export exibiu apenas a recuperação automática do cache do Metro.
+- **Limite:** a solicitação ainda é simulada. A integração depende da TSK-01 do backend; nenhum backend foi alterado.
+- **Ficou pendente:** validação visual no Expo Go, commit, push e PR, que dependem de autorização.
+
+## 2026-11-28: Correções após revisão do PR 107 (#565)
+- **O que mudou:** o fluxo passou a usar `providerType`, deixou de encaminhar o filtro de busca como tipo de prestador, passou a filtrar horários já passados no dia atual e ganhou o mapeamento provisório de erros do envelope do backend.
+- **Também corrigido:** remoção do `serviceFromParam` duplicado, `notes` do simulado sem perda de informação e teste do tipo de prestador no detalhe.
+- **Dependências registradas:** o detalhe real de cuidadores (#583), preços, medicamentos, horários, duração, endereço e códigos finais de erro dependem das tasks #564/#583. Nenhum backend foi alterado.
+- **Verificação:** `npx tsc --noEmit`, 21 suítes e 214 testes Jest, `npx expo export --platform web` com 1031 módulos passaram. `npx --yes expo-doctor@1.21.9` apontou 19/20 checks por versões do Expo já presentes na base (`expo`, `expo-router`, `jest-expo`), sem relação com as correções. O export exibiu apenas a recuperação automática do cache do Metro.
+- **Ficou pendente:** validação visual no Expo Go, commit, push e PR, que dependem de autorização.
+
+## 2026-11-16: Abrir o chat a partir da contratação no Mobile (#549)
+- **Objetivo:** permitir que Tutor e Host abram a conversa ligada à mesma contratação.
+- **Arquivos:** criado `src/services/tutorConversations.ts`; alterados `src/app/chat/[id].tsx`, `src/app/minhas-contratacoes.tsx`, `src/app/reservas.tsx` e `src/components/HostRequestCard.tsx`; criado `__tests__/tutor-conversation-test.tsx`.
+- **O que mudou:** Minhas contratações passa `conversationId` ao chat; a fila do Host ganhou "Falar com o Tutor"; a conversa simulada usa a mesma chave para os dois participantes; mensagens novas respeitam o papel de Tutor ou Host.
+- **Decisões:** DT-37.
+- **Limite:** histórico e envio ainda são simulados até a TSK-02 do backend; nenhum backend foi alterado.
+- **Verificação:** `npx tsc --noEmit` e `node node_modules/jest/bin/jest.js --runInBand --testTimeout=15000` passaram com 22 suítes e 216 testes. Os testes direcionados da Task 549 também passaram.

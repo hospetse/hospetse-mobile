@@ -128,7 +128,14 @@ export default function HostDetailsScreen() {
 
   const { rating, reviewCount } = host.reputation;
 
-  // O chat (#520) e a solicitação de reserva (#495) recebem o mesmo contexto da busca que chegou aqui
+  // O fluxo é decidido pelo tipo retornado pelo prestador, não pelo filtro usado na busca.
+  const requestedService =
+    host.providerType === 'pet_walker'
+      ? 'Pet Walker'
+      : host.providerType === 'pet_sitter'
+        ? 'Pet Sitter'
+        : null;
+  const isVisitOrWalk = requestedService !== null;
   const searchContext = {
     id: host.id,
     ...(checkIn ? { checkIn } : {}),
@@ -141,6 +148,13 @@ export default function HostDetailsScreen() {
   }
 
   function openReservation() {
+    if (isVisitOrWalk && requestedService) {
+      router.push({
+        pathname: '/solicitar-servico/[id]',
+        params: { ...searchContext, service: requestedService },
+      });
+      return;
+    }
     router.push({ pathname: '/reserva/[id]', params: searchContext });
   }
 
@@ -296,7 +310,7 @@ export default function HostDetailsScreen() {
           <OutlineButton icon="chat" onPress={openChat} title="Tire suas dúvidas" />
         </View>
         <View style={styles.footerButton}>
-          <Button onPress={openReservation} title="Solicitar reserva" />
+          <Button onPress={openReservation} title={isVisitOrWalk ? (requestedService === 'Pet Walker' ? 'Solicitar passeio' : 'Solicitar visita') : 'Solicitar reserva'} />
         </View>
       </View>
 

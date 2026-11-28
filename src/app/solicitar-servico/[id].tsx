@@ -13,7 +13,7 @@ import { ServiceDateModal } from '../../components/ServiceDateModal';
 import { ServiceRequestSuccess } from '../../components/ServiceRequestSuccess';
 import { Skeleton } from '../../components/Skeleton';
 import { SwitchRow } from '../../components/SwitchRow';
-import { ServiceType } from '../../constants/search';
+import type { ServiceType } from '../../constants/search';
 import { theme } from '../../constants/theme';
 import { formatHostLocation, getHostPage, HostDetails, HostNotFoundError } from '../../services/hosts';
 import { listMyPets, Pet } from '../../services/pets';
@@ -21,11 +21,29 @@ import {
   createServiceRequest,
   newServiceRequestKey,
   ServiceRequest,
+  ServiceRequestError,
+  toServiceRequestError,
 } from '../../services/serviceRequests';
 import { formatDate, fromIsoDate, toIsoDate } from '../../utils/calendar';
+import { serviceFromParam } from '../../utils/searchParams';
 import { formatCurrency } from '../../utils/money';
 
 const TIME_SLOTS = ['08:00', '10:00', '14:00', '16:00', '18:00'];
+
+export function availableTimeSlots(date: Date | null, now: Date = new Date()): string[] {
+  if (!date) {
+    return TIME_SLOTS;
+  }
+  const isToday = date.toDateString() === now.toDateString();
+  if (!isToday) {
+    return TIME_SLOTS;
+  }
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  return TIME_SLOTS.filter((slot) => {
+    const [hours, minutes] = slot.split(':').map(Number);
+    return hours * 60 + minutes > currentMinutes;
+  });
+}
 
 type ServiceKind = Exclude<ServiceType, 'Pet Hotel'>;
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
@@ -39,7 +57,7 @@ type ServiceConfig = {
   offersMedication: boolean;
 };
 
-// Preços e oferta de medicação são provisórios até o contrato de serviços ser publicado.
+// TODO(#564): obter preço, duração e oferta de medicamentos do prestador no contrato real.
 const SERVICE_CONFIG: Record<ServiceKind, ServiceConfig> = {
   'Pet Walker': {
     title: 'Passeio',
@@ -55,8 +73,19 @@ const SERVICE_CONFIG: Record<ServiceKind, ServiceConfig> = {
   },
 };
 
-function serviceFromParam(value: string | undefined): ServiceKind {
-  return value === 'Pet Walker' ? 'Pet Walker' : 'Pet Sitter';
+function failureMessage(error: ServiceRequestError | null): string {
+  switch (error?.kind) {
+    case 'profile-incomplete':
+      return 'Complete seu cadastro para solicitar este serviço.';
+    case 'unavailable':
+      return 'O prestador não está disponível nesse horário. Escolha outra data ou horário.';
+    case 'idempotency':
+      return 'Essa solicitação já foi enviada. Confira Minhas contratações.';
+    case 'session-expired':
+      return 'Sua sessão expirou. Entre novamente para continuar.';
+    default:
+      return 'Não foi possível enviar a solicitação. Tente novamente.';
+  }
 }
 
 export default function ServiceRequestScreen() {
@@ -67,8 +96,10 @@ export default function ServiceRequestScreen() {
     checkIn?: string;
   }>();
   const insets = useSafeAreaInsets();
-  const serviceType = serviceFromParam(service);
-  const config = SERVICE_CONFIG[serviceType];
+  const serviceParam = serviceFromParam(service);
+  const serviceType: ServiceKind | null =
+    serviceParam === 'Pet Walker' || serviceParam === 'Pet Sitter' ? serviceParam : null;
+  const config = serviceType ? SERVICE_CONFIG[serviceType] : null;
 
   const [provider, setProvider] = useState<HostDetails | null>(null);
   const [pets, setPets] = useState<Pet[]>([]);
@@ -77,6 +108,7 @@ export default function ServiceRequestScreen() {
   const [selectedPet, setSelectedPet] = useState<string | null>(null);
   const [date, setDate] = useState(fromIsoDate(checkIn));
   const [time, setTime] = useState<string | null>(null);
+  // TODO(#564): trocar o texto livre pelo formato de endereço definido no contrato.
   const [address, setAddress] = useState('');
   const [tutorAbsent, setTutorAbsent] = useState(false);
   const [accessInstructions, setAccessInstructions] = useState('');
@@ -85,7 +117,7 @@ export default function ServiceRequestScreen() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [showDate, setShowDate] = useState(false);
   const [sending, setSending] = useState(false);
-  const [failure, setFailure] = useState(false);
+  const [failure, setFailure] = useState<ServiceRequestError | null>(null);
   const [request, setRequest] = useState<ServiceRequest | null>(null);
   const requestKey = useRef<string | null>(null);
   const sendingNow = useRef(false);
@@ -128,10 +160,16 @@ export default function ServiceRequestScreen() {
   function chooseDate(next: Date) {
     setDate(next);
     setShowDate(false);
+    if (time && !availableTimeSlots(next).includes(time)) {
+      setTime(null);
+    }
     clearError('date');
   }
 
   function validate(): FormErrors {
+    if (!config) {
+      return {};
+    }
     const next: FormErrors = {};
     if (!selectedPet) {
       next.pet = 'Escolha o pet que receberá o serviço.';
@@ -155,6 +193,9 @@ export default function ServiceRequestScreen() {
   }
 
   async function handleSubmit() {
+    if (!serviceType || !config) {
+      return;
+    }
     const nextErrors = validate();
     setErrors(nextErrors);
     if (sendingNow.current || Object.keys(nextErrors).length > 0 || !provider || !selectedPet || !date || !time) {
@@ -171,7 +212,7 @@ export default function ServiceRequestScreen() {
     }
     sendingNow.current = true;
     setSending(true);
-    setFailure(false);
+    setFailure(null);
     try {
       const created = await createServiceRequest(
         {
@@ -192,8 +233,13 @@ export default function ServiceRequestScreen() {
         requestKey.current,
       );
       setRequest(created);
-    } catch {
-      setFailure(true);
+    } catch (error) {
+      const serviceError = toServiceRequestError(error);
+      if (serviceError.kind === 'fields') {
+        setErrors((current) => ({ ...current, ...serviceError.fields }));
+      } else {
+        setFailure(serviceError);
+      }
     } finally {
       sendingNow.current = false;
       setSending(false);
@@ -241,6 +287,16 @@ export default function ServiceRequestScreen() {
     );
   }
 
+  if (!serviceType || !config) {
+    return (
+      <View style={[styles.screen, styles.message, { paddingTop: insets.top }]}>
+        <Text accessibilityRole="header" style={styles.messageTitle}>Serviço não informado</Text>
+        <Text style={styles.messageText}>Volte à busca e escolha Pet Sitter ou Pet Walker.</Text>
+        <Button onPress={() => router.back()} title="Voltar" />
+      </View>
+    );
+  }
+
   if (request) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
@@ -254,6 +310,7 @@ export default function ServiceRequestScreen() {
   }
 
   const selectedPetName = pets.find((pet) => pet.id === selectedPet)?.name;
+  const timeSlots = availableTimeSlots(date);
   const providerLocation = formatHostLocation(provider);
   const actionTitle = serviceType === 'Pet Walker' ? 'Solicitar passeio' : 'Solicitar visita';
 
@@ -321,7 +378,7 @@ export default function ServiceRequestScreen() {
 
         <Text style={styles.subsectionTitle}>Horário</Text>
         <View accessibilityRole="radiogroup" style={styles.timeSlots}>
-          {TIME_SLOTS.map((slot) => (
+          {timeSlots.map((slot) => (
             <TouchableOpacity
               accessibilityRole="radio"
               accessibilityState={{ selected: slot === time }}
@@ -336,6 +393,7 @@ export default function ServiceRequestScreen() {
             </TouchableOpacity>
           ))}
         </View>
+        {date && timeSlots.length === 0 ? <Text style={styles.emptyPets}>Não há horários restantes para hoje. Escolha outra data.</Text> : null}
         <FieldError message={errors.time} />
 
         <Text style={styles.sectionTitle}>Onde será?</Text>
@@ -379,7 +437,7 @@ export default function ServiceRequestScreen() {
         {config.offersMedication ? (
           <View style={styles.medicationSection}>
             <SwitchRow
-              description="O prestador informou que pode administrar medicamentos."
+              description="O serviço simulado oferece administração de medicamentos."
               onValueChange={(value) => {
                 setNeedsMedication(value);
                 clearError('medication');
@@ -430,10 +488,10 @@ export default function ServiceRequestScreen() {
       />
       <ErrorModal
         buttonTitle="Fechar"
-        message="Não foi possível enviar a solicitação. Tente novamente."
-        onClose={() => setFailure(false)}
-        title="Algo deu errado"
-        visible={failure}
+        message={failureMessage(failure)}
+        onClose={() => setFailure(null)}
+        title={failure?.kind === 'profile-incomplete' ? 'Cadastro incompleto' : 'Algo deu errado'}
+        visible={failure !== null}
       />
     </View>
   );

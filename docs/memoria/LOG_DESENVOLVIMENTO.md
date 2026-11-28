@@ -449,3 +449,10 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Verificação:** `npx tsc --noEmit`, 21 suítes e 211 testes Jest, `npx expo install --check`, `npx expo-doctor` com 20/20 e `npx expo export --platform web` com 1031 módulos passaram. O export exibiu apenas a recuperação automática do cache do Metro.
 - **Limite:** a solicitação ainda é simulada. A integração depende da TSK-01 do backend; nenhum backend foi alterado.
 - **Ficou pendente:** validação visual no Expo Go, commit, push e PR, que dependem de autorização.
+
+## 2026-11-28: Correções após revisão do PR 107 (#565)
+- **O que mudou:** o fluxo passou a usar `providerType`, deixou de encaminhar o filtro de busca como tipo de prestador, passou a filtrar horários já passados no dia atual e ganhou o mapeamento provisório de erros do envelope do backend.
+- **Também corrigido:** remoção do `serviceFromParam` duplicado, `notes` do simulado sem perda de informação e teste do tipo de prestador no detalhe.
+- **Dependências registradas:** o detalhe real de cuidadores (#583), preços, medicamentos, horários, duração, endereço e códigos finais de erro dependem das tasks #564/#583. Nenhum backend foi alterado.
+- **Verificação:** `npx tsc --noEmit`, 21 suítes e 214 testes Jest, `npx expo export --platform web` com 1031 módulos passaram. `npx --yes expo-doctor@1.21.9` apontou 19/20 checks por versões do Expo já presentes na base (`expo`, `expo-router`, `jest-expo`), sem relação com as correções. O export exibiu apenas a recuperação automática do cache do Metro.
+- **Ficou pendente:** validação visual no Expo Go, commit, push e PR, que dependem de autorização.

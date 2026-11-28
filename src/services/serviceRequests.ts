@@ -1,4 +1,7 @@
+import axios from 'axios';
+
 import type { ServiceType } from '../constants/search';
+import { SessionExpiredError } from './api';
 import { addMockReservation, TutorReservation } from './tutorReservations';
 
 // Contrato provisório da solicitação de visita e passeio (#565).
@@ -19,6 +22,63 @@ export type ServiceRequestInput = {
   medication: string | null;
   price: number;
 };
+
+export type ServiceRequestField = 'pet' | 'date' | 'time' | 'address' | 'accessInstructions' | 'medication';
+
+export type ServiceRequestError =
+  | { kind: 'session-expired' }
+  | { kind: 'profile-incomplete' }
+  | { kind: 'unavailable' }
+  | { kind: 'idempotency' }
+  | { kind: 'fields'; fields: Partial<Record<ServiceRequestField, string>> }
+  | { kind: 'generic' };
+
+type ApiErrorBody = {
+  code?: string;
+  details?: { field: string; message: string }[];
+};
+
+// Códigos provisórios: confirmar no OpenAPI da #564 quando a API for publicada.
+export function toServiceRequestError(error: unknown): ServiceRequestError {
+  if (error instanceof SessionExpiredError) {
+    return { kind: 'session-expired' };
+  }
+  if (!axios.isAxiosError(error) || !error.response) {
+    return { kind: 'generic' };
+  }
+
+  const body = (error.response.data ?? {}) as ApiErrorBody;
+  if (body.code === 'PROFILE_INCOMPLETE' || body.code === 'ACCOUNT_RESTRICTED') {
+    return { kind: 'profile-incomplete' };
+  }
+  if (['PROVIDER_UNAVAILABLE', 'SLOT_UNAVAILABLE', 'TIME_UNAVAILABLE'].includes(body.code ?? '')) {
+    return { kind: 'unavailable' };
+  }
+  if (body.code === 'IDEMPOTENCY_KEY_REUSED') {
+    return { kind: 'idempotency' };
+  }
+  if (body.code === 'VALIDATION_ERROR') {
+    const fields: Partial<Record<ServiceRequestField, string>> = {};
+    const fieldMap: Record<string, ServiceRequestField> = {
+      petId: 'pet',
+      date: 'date',
+      startDate: 'date',
+      time: 'time',
+      startTime: 'time',
+      address: 'address',
+      accessInstructions: 'accessInstructions',
+      medication: 'medication',
+    };
+    for (const detail of body.details ?? []) {
+      const field = fieldMap[detail.field];
+      if (field) {
+        fields[field] = detail.message;
+      }
+    }
+    return Object.keys(fields).length > 0 ? { kind: 'fields', fields } : { kind: 'generic' };
+  }
+  return { kind: 'generic' };
+}
 
 export type ServiceRequest = TutorReservation & {
   serviceType: Exclude<ServiceType, 'Pet Hotel'>;
@@ -56,7 +116,7 @@ export async function createServiceRequest(
     endDate: input.date,
     dailyPrice: input.price,
     totalValue: input.price,
-    notes: input.accessInstructions ?? input.medication,
+    notes: null,
     createdAt: new Date().toISOString(),
     serviceType: input.serviceType,
     scheduledTime: input.time,

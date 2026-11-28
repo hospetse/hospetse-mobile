@@ -5,10 +5,10 @@ Lista viva. Mova os itens entre as seções conforme o estado real, e apague da 
 > Última atualização: 2026-11-16
 
 ## Próxima atividade recomendada
-1. **#565:** validar a solicitação de visita/passeio no Expo Go e, com autorização, fazer commit e PR.
+1. **#565:** fazer commit e enviar as correções da revisão para o PR 107.
 
 ## Em andamento
-- **#565:** fluxo implementado na branch `feature/565-implementar-a-solicitacao-de-visita-ou-passeio-no-mobile`, com contrato simulado e testes. Falta teste visual, commit e PR.
+- **#565:** correções da revisão do PR 107 implementadas e validadas localmente. Falta commit e push.
 
 ## Pendente
 - **Integração real da #565:** substituir o contrato simulado pela API da TSK-01 do backend quando publicada; não alterar o backend nesta etapa.

@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import ServiceRequestScreen from '../src/app/solicitar-servico/[id]';
+import ServiceRequestScreen, { availableTimeSlots } from '../src/app/solicitar-servico/[id]';
 import { backendApi } from '../src/services/api';
-import { clearMockServiceRequests } from '../src/services/serviceRequests';
+import { clearMockServiceRequests, toServiceRequestError } from '../src/services/serviceRequests';
 import { listMyReservations, resetMockReservations } from '../src/services/tutorReservations';
 import { toIsoDate } from '../src/utils/calendar';
 import { apiError } from '../test-utils/http';
@@ -17,9 +17,10 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
-jest.mock('../src/services/api', () => ({
-  backendApi: { get: jest.fn() },
-}));
+jest.mock('../src/services/api', () => {
+  class SessionExpiredError extends Error {}
+  return { backendApi: { get: jest.fn() }, SessionExpiredError };
+});
 
 const mockedParams = useLocalSearchParams as jest.Mock;
 const mockedGet = backendApi.get as jest.Mock;
@@ -126,6 +127,21 @@ describe('Solicitação de visita e passeio', () => {
       petId: PET_ID,
       address: 'Rua das Flores, 123, Maringá',
     });
+  });
+
+  test('mapeia erros provisórios do contrato nos campos e estados da tela', () => {
+    expect(toServiceRequestError(apiError(400, 'VALIDATION_ERROR', [{ field: 'startTime', message: 'horário inválido' }]))).toEqual({
+      kind: 'fields',
+      fields: { time: 'horário inválido' },
+    });
+    expect(toServiceRequestError(apiError(409, 'SLOT_UNAVAILABLE'))).toEqual({ kind: 'unavailable' });
+    expect(toServiceRequestError(apiError(403, 'PROFILE_INCOMPLETE'))).toEqual({ kind: 'profile-incomplete' });
+  });
+
+  test('não usa horário que já passou quando a data é hoje', () => {
+    const date = new Date(2026, 10, 16);
+    const now = new Date(2026, 10, 16, 14, 1);
+    expect(availableTimeSlots(date, now)).toEqual(['16:00', '18:00']);
   });
 
   test('erro de carregamento permite tentar novamente', async () => {

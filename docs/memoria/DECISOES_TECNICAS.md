@@ -331,6 +331,6 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 
 ### DT-36: Solicitação de visita e passeio com contrato simulado
 - **Data:** 2026-11-16 · **Task:** #565 · **Status:** Provisória
-- **Decisão:** a busca que identifica Pet Sitter ou Pet Walker abre `/solicitar-servico/[id]`. A tela usa o Host e os pets atuais, permite escolher um dia, horário, endereço, instruções de acesso quando o Tutor está ausente e medicamentos somente quando o serviço simulado oferece esse cuidado. O resumo mostra o preço antes da confirmação.
-- **Persistência provisória:** `serviceRequests.ts` cria uma solicitação em memória com status `requested` e a insere em `/minhas-contratacoes` durante a sessão.
-- **Limite:** não há chamada ao backend. A integração real depende da TSK-01 do backend HSP-PBI-043 e deverá substituir o serviço simulado sem alterar a regra visual da tela.
+- **Decisão:** a tela `/solicitar-servico/[id]` usa o `providerType` (`pet_sitter` ou `pet_walker`) retornado pelo prestador para definir visita ou passeio; o filtro da busca não decide o fluxo. O Tutor pode escolher um dia e os horários passados do dia atual não aparecem. A tela usa o Host e os pets atuais, permite informar endereço, instruções de acesso quando o Tutor está ausente e medicamentos somente quando o serviço simulado oferece esse cuidado. O resumo mostra o preço antes da confirmação.
+- **Persistência provisória:** `serviceRequests.ts` cria uma solicitação em memória com status `requested` e a insere em `/minhas-contratacoes` durante a sessão. A estrutura de mapeamento de erros segue o padrão de `reservations.ts`, com códigos provisórios até a #564.
+- **Limite:** não há chamada ao backend. O detalhe de cuidadores e os dados reais de preço, duração, disponibilidade, endereço e erros dependem das tasks #564 e #583.

@@ -456,3 +456,11 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Dependências registradas:** o detalhe real de cuidadores (#583), preços, medicamentos, horários, duração, endereço e códigos finais de erro dependem das tasks #564/#583. Nenhum backend foi alterado.
 - **Verificação:** `npx tsc --noEmit`, 21 suítes e 214 testes Jest, `npx expo export --platform web` com 1031 módulos passaram. `npx --yes expo-doctor@1.21.9` apontou 19/20 checks por versões do Expo já presentes na base (`expo`, `expo-router`, `jest-expo`), sem relação com as correções. O export exibiu apenas a recuperação automática do cache do Metro.
 - **Ficou pendente:** validação visual no Expo Go, commit, push e PR, que dependem de autorização.
+
+## 2026-11-16: Abrir o chat a partir da contratação no Mobile (#549)
+- **Objetivo:** permitir que Tutor e Host abram a conversa ligada à mesma contratação.
+- **Arquivos:** criado `src/services/tutorConversations.ts`; alterados `src/app/chat/[id].tsx`, `src/app/minhas-contratacoes.tsx`, `src/app/reservas.tsx` e `src/components/HostRequestCard.tsx`; criado `__tests__/tutor-conversation-test.tsx`.
+- **O que mudou:** Minhas contratações passa `conversationId` ao chat; a fila do Host ganhou "Falar com o Tutor"; a conversa simulada usa a mesma chave para os dois participantes; mensagens novas respeitam o papel de Tutor ou Host.
+- **Decisões:** DT-37.
+- **Limite:** histórico e envio ainda são simulados até a TSK-02 do backend; nenhum backend foi alterado.
+- **Verificação:** `npx tsc --noEmit` e `node node_modules/jest/bin/jest.js --runInBand --testTimeout=15000` passaram com 22 suítes e 216 testes. Os testes direcionados da Task 549 também passaram.

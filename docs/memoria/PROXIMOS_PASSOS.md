@@ -5,12 +5,13 @@ Lista viva. Mova os itens entre as seções conforme o estado real, e apague da 
 > Última atualização: 2026-11-16
 
 ## Próxima atividade recomendada
-1. **#565:** fazer commit e enviar as correções da revisão para o PR 107.
+1. **#549:** validar o chat a partir da contratação e, com autorização, fazer commit/atualizar o PR 107.
 
 ## Em andamento
-- **#565:** correções da revisão do PR 107 implementadas e validadas localmente. Falta commit e push.
+- **#549:** fluxo implementado na mesma branch do PR 107, com conversa simulada por `conversationId`. Falta validação completa, commit e push.
 
 ## Pendente
+- **Integração real da #549:** substituir o histórico simulado pela API de conversas da TSK-02 do backend; não alterar o backend nesta etapa.
 - **Integração real da #565:** substituir o contrato simulado pela API da TSK-01 do backend quando publicada; não alterar o backend nesta etapa.
 - **Tela de Reservas do Tutor** ("Ver minhas reservas"): PBI #199 (HSP-PBI-046), sem task. O back-end ainda não tem a lista de reservas do Tutor.
 - **Conclusão do perfil** (HSP-PBI-002): "Completar Cadastro" só fecha o aviso.

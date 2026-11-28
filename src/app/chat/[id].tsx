@@ -24,6 +24,8 @@ import { SAMPLE_PETS } from '../../constants/sampleData';
 import { theme } from '../../constants/theme';
 import { usePets } from '../../context/PetsContext';
 import { getHostPage, HostDetails, HostNotFoundError, lowestPrice } from '../../services/hosts';
+import type { ConversationRole } from '../../services/tutorConversations';
+import { getMockConversation } from '../../services/tutorConversations';
 import { formatDate, fromIsoDate } from '../../utils/calendar';
 import { countNights, formatPrice, formatTime } from '../../utils/chat';
 
@@ -43,12 +45,14 @@ function priceText(host: HostDetails, checkIn: Date | null, checkOut: Date | nul
 }
 
 export default function ChatScreen() {
-  // Mesmos parâmetros do detalhe: o id do Host e o contexto opcional da busca
-  const { id, checkIn, checkOut, petId } = useLocalSearchParams<{
+  // O id continua sendo o Host; quando há conversationId, a tela é aberta a partir de uma contratação.
+  const { id, checkIn, checkOut, petId, conversationId, role } = useLocalSearchParams<{
     id: string;
     checkIn?: string;
     checkOut?: string;
     petId?: string;
+    conversationId?: string;
+    role?: ConversationRole;
   }>();
   const insets = useSafeAreaInsets();
   const { pets } = usePets();
@@ -56,7 +60,7 @@ export default function ChatScreen() {
 
   const [host, setHost] = useState<HostDetails | null>(null);
   const [state, setState] = useState<LoadState>('loading');
-  // PROVISÓRIO: começa com a conversa de exemplo. O envio mostra a mensagem só na tela
+  // PROVISÓRIO: começa com a conversa de exemplo. O histórico da contratação usa a mesma chave para Tutor e Host.
   const [messages, setMessages] = useState<ChatMessage[]>(SAMPLE_CHAT);
   const [draft, setDraft] = useState('');
   // Quanto do teclado fica por cima da tela (0 = fechado)
@@ -98,10 +102,14 @@ export default function ChatScreen() {
 
   useEffect(() => {
     let active = true;
-    getHostPage(id)
+    const loadConversation = conversationId
+      ? getMockConversation(conversationId, id)
+      : getHostPage(id).then((result) => ({ host: result.host, messages: SAMPLE_CHAT }));
+    loadConversation
       .then((result) => {
         if (active) {
           setHost(result.host);
+          setMessages(result.messages);
           setState('ready');
         }
       })
@@ -113,7 +121,7 @@ export default function ChatScreen() {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [conversationId, id]);
 
   function sendMessage(text: string) {
     const clean = text.trim();
@@ -122,7 +130,7 @@ export default function ChatScreen() {
     }
     const message: ChatMessage = {
       id: `local-${Date.now()}`,
-      author: 'tutor',
+      author: role === 'host' ? 'host' : 'tutor',
       day: 'Hoje',
       time: formatTime(new Date()),
       text: clean,
@@ -201,8 +209,7 @@ export default function ChatScreen() {
           <Text accessibilityRole="header" numberOfLines={1} style={styles.hostName}>
             {host.name}
           </Text>
-          {/* PROVISÓRIO: status de exemplo até existir a rota de conversa */}
-          <Text style={styles.status}>Online</Text>
+          <Text style={styles.status}>{role === 'host' ? 'Atendimento da contratação' : 'Online'}</Text>
         </View>
         <TouchableOpacity accessibilityLabel="Mais opções" accessibilityRole="button" style={styles.headerButton}>
           <Icon color={theme.colors.title} name="more_vert" size={theme.icon.large} />

@@ -67,7 +67,7 @@ export default function MyReservationsScreen() {
             {reservations.map((reservation) => (
               <TutorReservationCard
                 key={reservation.id}
-                onChat={() => router.push({ pathname: '/chat/[id]', params: { id: reservation.hostId } })}
+                onChat={() => router.push({ pathname: '/chat/[id]', params: { id: reservation.hostId, conversationId: reservation.id } })}
                 onPrimaryAction={() => {
                   if (reservation.status === 'in_progress' || reservation.status === 'completed') {
                     router.push({ pathname: '/acompanhamento/[id]', params: { id: reservation.id } });

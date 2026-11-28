@@ -334,3 +334,9 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Decisão:** a tela `/solicitar-servico/[id]` usa o `providerType` (`pet_sitter` ou `pet_walker`) retornado pelo prestador para definir visita ou passeio; o filtro da busca não decide o fluxo. O Tutor pode escolher um dia e os horários passados do dia atual não aparecem. A tela usa o Host e os pets atuais, permite informar endereço, instruções de acesso quando o Tutor está ausente e medicamentos somente quando o serviço simulado oferece esse cuidado. O resumo mostra o preço antes da confirmação.
 - **Persistência provisória:** `serviceRequests.ts` cria uma solicitação em memória com status `requested` e a insere em `/minhas-contratacoes` durante a sessão. A estrutura de mapeamento de erros segue o padrão de `reservations.ts`, com códigos provisórios até a #564.
 - **Limite:** não há chamada ao backend. O detalhe de cuidadores e os dados reais de preço, duração, disponibilidade, endereço e erros dependem das tasks #564 e #583.
+
+### DT-37: Conversa simulada vinculada à contratação
+- **Data:** 2026-11-16 · **Task:** #549 · **Status:** Provisória
+- **Decisão:** a rota existente `/chat/[id]` recebe também `conversationId` quando é aberta a partir de uma contratação. O Tutor e o Host usam a mesma chave e recebem o mesmo histórico simulado. O `role` da rota define quem envia a nova mensagem (`tutor` ou `host`).
+- **Entradas:** Minhas contratações abre o chat com o `hostId` e o id da contratação. A fila de solicitações do Host abre o chat com `conversationId` e um contexto de Host simulado.
+- **Limite:** o histórico e o envio continuam em memória até a API de conversas ser publicada pela task backend HSP-PBI-055-TSK-02.

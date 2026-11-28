@@ -101,6 +101,12 @@ export default function HostReservationsScreen() {
             {requests.map((request) => (
               <HostRequestCard
                 key={request.id}
+                onChat={() =>
+                  router.push({
+                    pathname: '/chat/[id]',
+                    params: { id: 'host-current', conversationId: request.id, role: 'host' },
+                  })
+                }
                 onPress={() => router.push({ pathname: '/reserva-host/[id]', params: { id: request.id } })}
                 request={request}
               />

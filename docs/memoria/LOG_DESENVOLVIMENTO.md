@@ -464,3 +464,12 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Decisões:** DT-37.
 - **Limite:** histórico e envio ainda são simulados até a TSK-02 do backend; nenhum backend foi alterado.
 - **Verificação:** `npx tsc --noEmit` e `node node_modules/jest/bin/jest.js --runInBand --testTimeout=15000` passaram com 22 suítes e 216 testes. Os testes direcionados da Task 549 também passaram.
+
+## 2026-11-16: Mensagens em tempo real no Mobile (#552)
+- **Objetivo:** implementar envio e recebimento de mensagens em tempo real a partir da conversa de uma contratação.
+- **Branch:** `feature/552-implementar-o-envio-e-o-recebimento-em-tempo-real-no-mobile`, criada do `develop` após o merge do PR 107 (`db1ab83`).
+- **Arquivos:** criado `src/services/tutorMessaging.ts`; alterados `src/app/chat/[id].tsx` e `src/components/ChatInput.tsx`; criado `__tests__/tutor-messaging-test.ts`.
+- **O que mudou:** conexão simulada por `conversationId`, listeners compartilhados entre Tutor e Host, envio de mensagens sem recarregar, ciclo de abertura/fechamento da conexão e bloqueio de envio em contratação encerrada.
+- **Decisões:** nova DT-38.
+- **Limite:** WebSocket, autenticação, persistência e reconexão real dependem da TSK-01 do backend. Nenhum backend foi alterado.
+- **Verificação:** testes direcionados passaram; falta concluir a validação completa, commit e PR.

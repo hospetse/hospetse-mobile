@@ -5,12 +5,13 @@ Lista viva. Mova os itens entre as seções conforme o estado real, e apague da 
 > Última atualização: 2026-11-16
 
 ## Próxima atividade recomendada
-1. **#549:** validar o chat a partir da contratação e, com autorização, fazer commit/atualizar o PR 107.
+1. **#552:** validar o transporte simulado em tempo real e, com autorização, fazer commit e PR.
 
 ## Em andamento
-- **#549:** fluxo implementado na mesma branch do PR 107, com conversa simulada por `conversationId`. Falta validação completa, commit e push.
+- **#552:** envio e recebimento simulados implementados na branch `feature/552-implementar-o-envio-e-o-recebimento-em-tempo-real-no-mobile`. Falta validação completa, commit e push.
 
 ## Pendente
+- **Integração real da #552:** substituir o transporte simulado pela WebSocket autenticada da TSK-01 do backend; não alterar o backend nesta etapa.
 - **Integração real da #549:** substituir o histórico simulado pela API de conversas da TSK-02 do backend; não alterar o backend nesta etapa.
 - **Integração real da #565:** substituir o contrato simulado pela API da TSK-01 do backend quando publicada; não alterar o backend nesta etapa.
 - **Tela de Reservas do Tutor** ("Ver minhas reservas"): PBI #199 (HSP-PBI-046), sem task. O back-end ainda não tem a lista de reservas do Tutor.

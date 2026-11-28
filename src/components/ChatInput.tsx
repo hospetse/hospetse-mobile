@@ -4,14 +4,15 @@ import { theme } from '../constants/theme';
 import { Icon } from './Icon';
 
 type ChatInputProps = {
+  disabled?: boolean;
   onChangeText: (text: string) => void;
   onSend: () => void;
   value: string;
 };
 
 // Campo de mensagem do chat. Anexo e microfone ainda não têm ação
-export function ChatInput({ onChangeText, onSend, value }: ChatInputProps) {
-  const canSend = value.trim().length > 0;
+export function ChatInput({ disabled = false, onChangeText, onSend, value }: ChatInputProps) {
+  const canSend = !disabled && value.trim().length > 0;
 
   return (
     <View style={styles.container}>
@@ -21,6 +22,7 @@ export function ChatInput({ onChangeText, onSend, value }: ChatInputProps) {
       <TextInput
         accessibilityLabel="Mensagem"
         multiline
+        editable={!disabled}
         onChangeText={onChangeText}
         placeholder="Escreva sua mensagem"
         placeholderTextColor={theme.colors.placeholder}

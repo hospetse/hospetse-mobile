@@ -157,8 +157,8 @@ Telas que o código já indica e que ainda não existem: Reservas e Perfil (abas
 - A #549 está implementada e mergeada no PR 107; a #552 está sendo implementada nesta branch nova a partir do `develop` já atualizado (`db1ab83`). A conversa agora possui transporte simulado em tempo real, histórico compartilhado, envio por papel e bloqueio de contratação encerrada.
 - A #531 está implementada localmente na branch `feature/531-implementar-a-tela-de-pagamento-com-cartao-e-nova-tentativa-no-mobile`, baseada no `develop` após o PR 132 (`e1878fa`). O pagamento usa tokenização e gateway de sandbox simulado; nenhum dado de cartão é persistido.
 - A validação da #531 passou: `npx tsc --noEmit`, 24 suítes e 222 testes Jest e `node node_modules/expo/bin/cli export --platform web` com 1033 módulos. A implementação permanece local e ainda não foi commitada nem enviada.
-- A #556 está implementada localmente na branch `feature/556-implementar-a-lista-de-notificacoes-no-mobile`, baseada na versão mais recente da implementação Mobile. A tela `/notificacoes` consulta o endpoint publicado, mostra carregamento, vazio, erro e itens não lidos, e os ícones de notificações existentes agora abrem a nova rota.
+- A #556 está implementada na branch `feature/556-implementar-a-lista-de-notificacoes-no-mobile`, com o commit `62a001a` enviado ao remoto e o PR !136 aberto para a `develop`. A tela `/notificacoes` consulta o endpoint publicado, mostra carregamento, vazio, erro e itens não lidos, e os ícones de notificações existentes agora abrem a nova rota.
 - A validação da #556 passou: `npx tsc --noEmit`, 26 suítes e 227 testes Jest e `npx expo export --platform web` com 1039 módulos. Nenhum backend foi alterado.
 - A integração do destino de contratação ainda usa a tela provisória de Minhas contratações (#534), o chat ainda é simulado (#549/#552), e marcação como lida e push ficaram fora da task.
 - A integração real depende da TSK-01 do backend HSP-PBI-067. Nenhum backend foi alterado.
-- Falta validar o fluxo visual no Expo Go, depois obter autorização para commit, push e PR.
+- Falta validar o fluxo visual no Expo Go e acompanhar a revisão do PR !136.

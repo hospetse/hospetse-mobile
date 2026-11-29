@@ -5,10 +5,10 @@ Lista viva. Mova os itens entre as seções conforme o estado real, e apague da 
 > Última atualização: 2026-11-29
 
 ## Próxima atividade recomendada
-1. **#556:** validar a lista de notificações no Expo Go e, com autorização, fazer commit e PR.
+1. **#556:** validar a lista de notificações no Expo Go e acompanhar a revisão do PR !136.
 
 ## Em andamento
-- **#556:** fluxo implementado na branch `feature/556-implementar-a-lista-de-notificacoes-no-mobile`, com consulta ao endpoint real de notificações. Falta validação visual, commit e push.
+- **#556:** PR !136 aberto para a `develop`; falta validação visual no Expo Go e revisão.
 
 ## Pendente
 - **#556:** a contratação abre a tela provisória de Minhas contratações e o chat ainda usa o fluxo simulado; marcação como lida e push ficaram fora da Sprint 9.

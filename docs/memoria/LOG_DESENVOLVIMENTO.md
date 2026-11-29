@@ -491,4 +491,4 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Decisões:** DT-40.
 - **Limite:** a tela de contratação ainda é provisória, o chat ainda usa o transporte simulado e marcação como lida e push ficaram fora da Sprint 9. Nenhum backend foi alterado.
 - **Verificação:** `npx tsc --noEmit`, 26 suítes e 227 testes Jest e `npx expo export --platform web` passaram; o bundle foi gerado com 1039 módulos. `git diff --check` passou. A validação visual no Expo Go ainda não foi executada.
-- **Commits / PR:** ainda não commitado, enviado ou aberto; a descrição do PR deve registrar as pendências acima.
+- **Commits / PR:** commit `62a001a` enviado ao remoto; PR !136 aberto para a `develop`.

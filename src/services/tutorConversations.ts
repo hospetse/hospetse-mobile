@@ -3,11 +3,14 @@ import { SAMPLE_CHAT } from '../constants/sampleChat';
 import type { HostDetails } from './hosts';
 import { listMyReservations } from './tutorReservations';
 
+import type { TutorReservationStatus } from './tutorReservations';
+
 export type ConversationRole = 'tutor' | 'host';
 
 export type MockConversation = {
   host: HostDetails;
   messages: ChatMessage[];
+  status: TutorReservationStatus;
 };
 
 const FALLBACK_HOST: HostDetails = {
@@ -44,5 +47,9 @@ export async function getMockConversation(
       }
     : { ...FALLBACK_HOST, id: hostId };
 
-  return { host, messages: SAMPLE_CHAT.map((message) => ({ ...message })) };
+  return {
+    host,
+    messages: SAMPLE_CHAT.map((message) => ({ ...message })),
+    status: reservation?.status ?? 'requested',
+  };
 }

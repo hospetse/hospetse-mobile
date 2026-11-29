@@ -340,3 +340,9 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Decisão:** a rota existente `/chat/[id]` recebe também `conversationId` quando é aberta a partir de uma contratação. O Tutor e o Host usam a mesma chave e recebem o mesmo histórico simulado. O `role` da rota define quem envia a nova mensagem (`tutor` ou `host`).
 - **Entradas:** Minhas contratações abre o chat com o `hostId` e o id da contratação. A fila de solicitações do Host abre o chat com `conversationId` e um contexto de Host simulado.
 - **Limite:** o histórico e o envio continuam em memória até a API de conversas ser publicada pela task backend HSP-PBI-055-TSK-02.
+
+### DT-38: Transporte simulado de mensagens por contratação
+- **Data:** 2026-11-16 · **Task:** #552 · **Status:** Provisória
+- **Decisão:** cada `conversationId` mantém uma lista de mensagens e listeners em memória. Abrir a conversa registra o participante; enviar uma mensagem a entrega aos listeners de Tutor e Host da mesma contratação. Fechar a tela remove o listener.
+- **Estados:** contratações concluídas ou canceladas bloqueiam o envio e exibem aviso. Contratações abertas aceitam texto.
+- **Limite:** a implementação simula o WebSocket. Autenticação JWT, persistência, entrega real e reconexão dependem da TSK-01 do backend.

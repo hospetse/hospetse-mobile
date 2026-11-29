@@ -24,8 +24,8 @@ import { SAMPLE_PETS } from '../../constants/sampleData';
 import { theme } from '../../constants/theme';
 import { usePets } from '../../context/PetsContext';
 import { getHostPage, HostDetails, HostNotFoundError, lowestPrice } from '../../services/hosts';
-import type { ConversationRole } from '../../services/tutorConversations';
-import { getMockConversation } from '../../services/tutorConversations';
+import { ConversationRole } from '../../services/tutorConversations';
+import { MockMessagingConnection, openMockMessaging } from '../../services/tutorMessaging';
 import { formatDate, fromIsoDate } from '../../utils/calendar';
 import { countNights, formatPrice, formatTime } from '../../utils/chat';
 
@@ -57,11 +57,13 @@ export default function ChatScreen() {
   const insets = useSafeAreaInsets();
   const { pets } = usePets();
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const messagingRef = useRef<MockMessagingConnection | null>(null);
 
   const [host, setHost] = useState<HostDetails | null>(null);
   const [state, setState] = useState<LoadState>('loading');
   // PROVISÓRIO: começa com a conversa de exemplo. O histórico da contratação usa a mesma chave para Tutor e Host.
   const [messages, setMessages] = useState<ChatMessage[]>(SAMPLE_CHAT);
+  const [conversationStatus, setConversationStatus] = useState<'open' | 'closed'>('open');
   const [draft, setDraft] = useState('');
   // Quanto do teclado fica por cima da tela (0 = fechado)
   const [keyboardHeight, setKeyboardHeight] = useState(0);
@@ -102,30 +104,65 @@ export default function ChatScreen() {
 
   useEffect(() => {
     let active = true;
-    const loadConversation = conversationId
-      ? getMockConversation(conversationId, id)
-      : getHostPage(id).then((result) => ({ host: result.host, messages: SAMPLE_CHAT }));
-    loadConversation
-      .then((result) => {
-        if (active) {
+    messagingRef.current?.close();
+    messagingRef.current = null;
+
+    async function loadConversation() {
+      try {
+        if (conversationId) {
+          const connection = await openMockMessaging(
+            conversationId,
+            id,
+            role === 'host' ? 'host' : 'tutor',
+            (message) => {
+              if (active) {
+                setMessages((current) => [...current, message]);
+              }
+            },
+          );
+          if (!active) {
+            connection.close();
+            return;
+          }
+          messagingRef.current = connection;
+          setHost(connection.conversation.host);
+          setMessages(connection.conversation.messages);
+          setConversationStatus(connection.canSend ? 'open' : 'closed');
+        } else {
+          const result = await getHostPage(id);
+          if (!active) {
+            return;
+          }
           setHost(result.host);
-          setMessages(result.messages);
+          setMessages(SAMPLE_CHAT);
+          setConversationStatus('open');
+        }
+        if (active) {
           setState('ready');
         }
-      })
-      .catch((error) => {
+      } catch (error) {
         if (active) {
           setState(error instanceof HostNotFoundError ? 'not-found' : 'error');
         }
-      });
+      }
+    }
+
+    void loadConversation();
     return () => {
       active = false;
+      messagingRef.current?.close();
+      messagingRef.current = null;
     };
-  }, [conversationId, id]);
+  }, [conversationId, id, role]);
 
   function sendMessage(text: string) {
     const clean = text.trim();
-    if (!clean) {
+    if (!clean || conversationStatus === 'closed') {
+      return;
+    }
+    if (messagingRef.current) {
+      messagingRef.current.send(clean);
+      setDraft('');
       return;
     }
     const message: ChatMessage = {
@@ -135,7 +172,7 @@ export default function ChatScreen() {
       time: formatTime(new Date()),
       text: clean,
     };
-    setMessages([...messages, message]);
+    setMessages((current) => [...current, message]);
     setDraft('');
   }
 
@@ -251,7 +288,13 @@ export default function ChatScreen() {
           { paddingBottom: (keyboardHeight > 0 ? 0 : insets.bottom) + theme.spacing.small },
         ]}
       >
-        <ChatInput onChangeText={setDraft} onSend={() => sendMessage(draft)} value={draft} />
+        {conversationStatus === 'closed' ? <Text style={styles.closedNotice}>Esta conversa está encerrada.</Text> : null}
+        <ChatInput
+          disabled={conversationStatus === 'closed'}
+          onChangeText={setDraft}
+          onSend={() => sendMessage(draft)}
+          value={draft}
+        />
       </View>
     </View>
   );
@@ -319,6 +362,13 @@ const styles = StyleSheet.create({
     boxShadow: theme.shadow.bar,
     paddingHorizontal: theme.spacing.medium,
     paddingTop: theme.spacing.small,
+  },
+  closedNotice: {
+    color: theme.colors.textMuted,
+    fontFamily: theme.fonts.regular,
+    fontSize: theme.typography.caption,
+    marginBottom: theme.spacing.small,
+    textAlign: 'center',
   },
   message: {
     justifyContent: 'center',

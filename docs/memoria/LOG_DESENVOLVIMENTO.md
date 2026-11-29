@@ -492,3 +492,9 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Limite:** a tela de contratação ainda é provisória, o chat ainda usa o transporte simulado e marcação como lida e push ficaram fora da Sprint 9. Nenhum backend foi alterado.
 - **Verificação:** `npx tsc --noEmit`, 26 suítes e 227 testes Jest e `npx expo export --platform web` passaram; o bundle foi gerado com 1039 módulos. `git diff --check` passou. A validação visual no Expo Go ainda não foi executada.
 - **Commits / PR:** commit `62a001a` enviado ao remoto; PR !136 aberto para a `develop`.
+
+## 2026-11-29: Correções de navegação após revisão do PR !136 (#556)
+- **O que mudou:** notificações de contratação agora levam à fila do Host quando abertas no papel Host; notificações de conversa passam o `role` correto; no papel Tutor, o `hostId` é recuperado pela contratação simulada antes de abrir o chat.
+- **Testes:** adicionados cenários de conversa do Tutor, contratação do Host e conversa do Host.
+- **Verificação:** `npx tsc --noEmit`, 26 suítes e 230 testes Jest passaram; `npx expo export --platform web` passou com 1039 módulos.
+- **Ficou pendente:** paginação, destaque da contratação específica e integração real do chat continuam fora da implementação provisória.

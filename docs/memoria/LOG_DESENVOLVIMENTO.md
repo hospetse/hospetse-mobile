@@ -498,3 +498,8 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Testes:** adicionados cenários de conversa do Tutor, contratação do Host e conversa do Host.
 - **Verificação:** `npx tsc --noEmit`, 26 suítes e 230 testes Jest passaram; `npx expo export --platform web` passou com 1039 módulos.
 - **Ficou pendente:** paginação, destaque da contratação específica e integração real do chat continuam fora da implementação provisória.
+
+## 2026-11-29: Tratamento de erro ao abrir conversa (#556)
+- **O que mudou:** falhas ao buscar a contratação simulada para resolver o `hostId` agora aparecem no `ErrorModal`, sem deixar o toque sem resposta.
+- **Testes:** acrescentado cenário de falha ao abrir uma conversa do Tutor.
+- **Verificação:** a suíte completa passou com 26 suítes e 231 testes.

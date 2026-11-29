@@ -346,3 +346,9 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Decisão:** cada `conversationId` mantém uma lista de mensagens e listeners em memória. Abrir a conversa registra o participante; enviar uma mensagem a entrega aos listeners de Tutor e Host da mesma contratação. Fechar a tela remove o listener.
 - **Estados:** contratações concluídas ou canceladas bloqueiam o envio e exibem aviso. Contratações abertas aceitam texto.
 - **Limite:** a implementação simula o WebSocket. Autenticação JWT, persistência, entrega real e reconexão dependem da TSK-01 do backend.
+
+### DT-39: Pagamento com token de sandbox
+- **Data:** 2026-11-16 · **Task:** #531 · **Status:** Provisória
+- **Decisão:** `/pagamento/[id]` carrega a contratação em `awaiting_payment`, valida os campos localmente, tokeniza o cartão somente em memória e simula aprovação ou recusa. O cartão terminado em `0002` representa recusa no sandbox; os demais cartões de teste válidos podem aprovar.
+- **Segurança:** o número completo e o CVV não entram no objeto da contratação nem são persistidos. O comprovante guarda apenas o identificador, o valor e os quatro últimos dígitos.
+- **Limite:** a tokenização e o pagamento reais dependem da TSK-01 do backend e do SDK sandbox definido pelo projeto. Nenhum backend foi alterado.

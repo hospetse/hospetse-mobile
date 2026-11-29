@@ -473,3 +473,12 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Decisões:** nova DT-38.
 - **Limite:** WebSocket, autenticação, persistência e reconexão real dependem da TSK-01 do backend. Nenhum backend foi alterado.
 - **Verificação:** testes direcionados passaram; falta concluir a validação completa, commit e PR.
+
+## 2026-11-16: Pagamento com cartão e nova tentativa no Mobile (#531)
+- **Objetivo:** implementar o pagamento de uma contratação aguardando pagamento.
+- **Branch:** `feature/531-implementar-a-tela-de-pagamento-com-cartao-e-nova-tentativa-no-mobile`, criada do `develop` após o merge do PR 132 (`e1878fa`).
+- **Arquivos:** criada `src/app/pagamento/[id].tsx`, `src/services/tutorPayments.ts` e `__tests__/payment-test.tsx`; alterada `src/app/minhas-contratacoes.tsx` e `src/services/tutorReservations.ts`.
+- **O que mudou:** resumo da contratação, validação de cartão, tokenização simulada em memória, aprovação, recusa com nova tentativa, comprovante e mudança simulada para `confirmed`.
+- **Decisões:** DT-39.
+- **Limite:** SDK/API de pagamento real e contrato backend ainda dependem da TSK-01; nenhum backend foi alterado.
+- **Verificação:** `npx tsc --noEmit`, 24 suítes e 222 testes Jest passaram; `node node_modules/expo/bin/cli export --platform web` passou com 1033 módulos.

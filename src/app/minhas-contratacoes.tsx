@@ -69,7 +69,9 @@ export default function MyReservationsScreen() {
                 key={reservation.id}
                 onChat={() => router.push({ pathname: '/chat/[id]', params: { id: reservation.hostId, conversationId: reservation.id } })}
                 onPrimaryAction={() => {
-                  if (reservation.status === 'in_progress' || reservation.status === 'completed') {
+                  if (reservation.status === 'awaiting_payment') {
+                    router.push({ pathname: '/pagamento/[id]', params: { id: reservation.id } });
+                  } else if (reservation.status === 'in_progress' || reservation.status === 'completed') {
                     router.push({ pathname: '/acompanhamento/[id]', params: { id: reservation.id } });
                   } else {
                     showUnavailable();

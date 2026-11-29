@@ -5,12 +5,13 @@ Lista viva. Mova os itens entre as seções conforme o estado real, e apague da 
 > Última atualização: 2026-11-16
 
 ## Próxima atividade recomendada
-1. **#552:** validar o transporte simulado em tempo real e, com autorização, fazer commit e PR.
+1. **#531:** validar a tela de pagamento no Expo Go e, com autorização, fazer commit e PR.
 
 ## Em andamento
-- **#552:** envio e recebimento simulados implementados na branch `feature/552-implementar-o-envio-e-o-recebimento-em-tempo-real-no-mobile`. Falta validação completa, commit e push.
+- **#531:** fluxo implementado na branch `feature/531-implementar-a-tela-de-pagamento-com-cartao-e-nova-tentativa-no-mobile`, com tokenização e gateway simulados. Falta validação visual, commit e push.
 
 ## Pendente
+- **Integração real da #531:** substituir a tokenização e o pagamento simulados pelo SDK/API de sandbox definido no backend; não alterar o backend nesta etapa.
 - **Integração real da #552:** substituir o transporte simulado pela WebSocket autenticada da TSK-01 do backend; não alterar o backend nesta etapa.
 - **Integração real da #549:** substituir o histórico simulado pela API de conversas da TSK-02 do backend; não alterar o backend nesta etapa.
 - **Integração real da #565:** substituir o contrato simulado pela API da TSK-01 do backend quando publicada; não alterar o backend nesta etapa.

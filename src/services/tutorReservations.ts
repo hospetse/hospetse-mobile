@@ -82,6 +82,19 @@ export function addMockReservation(reservation: TutorReservation): void {
   mockReservations = [reservation, ...mockReservations];
 }
 
+export function updateMockReservationStatus(
+  id: string,
+  status: TutorReservationStatus,
+): TutorReservation | null {
+  const current = mockReservations.find((reservation) => reservation.id === id);
+  if (!current) {
+    return null;
+  }
+  const updated = { ...current, status };
+  mockReservations = mockReservations.map((reservation) => (reservation.id === id ? updated : reservation));
+  return updated;
+}
+
 export function resetMockReservations(): void {
   mockReservations = [...INITIAL_MOCK_RESERVATIONS];
 }

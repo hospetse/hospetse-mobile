@@ -16,6 +16,9 @@ export default function NotificationsScreen() {
   const currentRole: ConversationRole = role === 'host' ? 'host' : 'tutor';
   const [notifications, setNotifications] = useState<UserNotification[] | null>(null);
   const [error, setError] = useState(false);
+  const [errorMessage, setErrorMessage] = useState(
+    'Não foi possível carregar suas notificações. Verifique sua conexão e tente novamente.',
+  );
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -28,6 +31,9 @@ export default function NotificationsScreen() {
       })
       .catch(() => {
         if (active) {
+          setErrorMessage(
+            'Não foi possível carregar suas notificações. Verifique sua conexão e tente novamente.',
+          );
           setError(true);
         }
       });
@@ -56,16 +62,21 @@ export default function NotificationsScreen() {
         });
         return;
       }
-      const page = await listMyReservations();
-      const reservation = page.items.find((item) => item.id === reference.id);
-      if (!reservation) {
-        router.push('/minhas-contratacoes');
-        return;
+      try {
+        const page = await listMyReservations();
+        const reservation = page.items.find((item) => item.id === reference.id);
+        if (!reservation) {
+          router.push('/minhas-contratacoes');
+          return;
+        }
+        router.push({
+          pathname: '/chat/[id]',
+          params: { id: reservation.hostId, conversationId: reference.id, role: 'tutor' },
+        });
+      } catch {
+        setErrorMessage('Não foi possível abrir a conversa. Tente novamente.');
+        setError(true);
       }
-      router.push({
-        pathname: '/chat/[id]',
-        params: { id: reservation.hostId, conversationId: reference.id, role: 'tutor' },
-      });
       return;
     }
     router.push(currentRole === 'host' ? '/anfitriao' : '/perfil');
@@ -119,10 +130,13 @@ export default function NotificationsScreen() {
       </ScrollView>
       <ErrorModal
         buttonTitle={notifications === null ? 'Tentar novamente' : 'Fechar'}
-        message="Não foi possível carregar suas notificações. Verifique sua conexão e tente novamente."
+        message={errorMessage}
         onClose={() => {
           if (notifications === null) {
             setError(false);
+            setErrorMessage(
+              'Não foi possível carregar suas notificações. Verifique sua conexão e tente novamente.',
+            );
             setAttempt((value) => value + 1);
           } else {
             setError(false);

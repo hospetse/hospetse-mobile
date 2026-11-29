@@ -482,3 +482,24 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Decisões:** DT-39.
 - **Limite:** SDK/API de pagamento real e contrato backend ainda dependem da TSK-01; nenhum backend foi alterado.
 - **Verificação:** `npx tsc --noEmit`, 24 suítes e 222 testes Jest passaram; `node node_modules/expo/bin/cli export --platform web` passou com 1033 módulos.
+
+## 2026-11-29: Lista de notificações no Mobile (#556)
+- **Objetivo:** implementar a lista de notificações do usuário no Mobile a partir do endpoint publicado pelo backend.
+- **Branch:** `feature/556-implementar-a-lista-de-notificacoes-no-mobile`, criada sobre a versão mais recente da implementação Mobile (#531).
+- **Arquivos:** criada a rota `src/app/notificacoes.tsx`, o componente `src/components/NotificationCard.tsx`, o serviço `src/services/notifications.ts`, a apresentação em `src/utils/notifications.ts` e os testes da tela e do serviço; alterados os pontos existentes do sino de notificações em Home, resultados, Perfil, painel do Anfitrião e `UserHeader`.
+- **O que mudou:** consulta `GET /api/v1/me/notifications`, ordenação por data, textos locais por tipo, estados de carregamento, vazio, erro com retry e navegação por referência para contratação, conversa ou Perfil. Itens não lidos recebem destaque visual.
+- **Decisões:** DT-40.
+- **Limite:** a tela de contratação ainda é provisória, o chat ainda usa o transporte simulado e marcação como lida e push ficaram fora da Sprint 9. Nenhum backend foi alterado.
+- **Verificação:** `npx tsc --noEmit`, 26 suítes e 227 testes Jest e `npx expo export --platform web` passaram; o bundle foi gerado com 1039 módulos. `git diff --check` passou. A validação visual no Expo Go ainda não foi executada.
+- **Commits / PR:** commit `62a001a` enviado ao remoto; PR !136 aberto para a `develop`.
+
+## 2026-11-29: Correções de navegação após revisão do PR !136 (#556)
+- **O que mudou:** notificações de contratação agora levam à fila do Host quando abertas no papel Host; notificações de conversa passam o `role` correto; no papel Tutor, o `hostId` é recuperado pela contratação simulada antes de abrir o chat.
+- **Testes:** adicionados cenários de conversa do Tutor, contratação do Host e conversa do Host.
+- **Verificação:** `npx tsc --noEmit`, 26 suítes e 230 testes Jest passaram; `npx expo export --platform web` passou com 1039 módulos.
+- **Ficou pendente:** paginação, destaque da contratação específica e integração real do chat continuam fora da implementação provisória.
+
+## 2026-11-29: Tratamento de erro ao abrir conversa (#556)
+- **O que mudou:** falhas ao buscar a contratação simulada para resolver o `hostId` agora aparecem no `ErrorModal`, sem deixar o toque sem resposta.
+- **Testes:** acrescentado cenário de falha ao abrir uma conversa do Tutor.
+- **Verificação:** a suíte completa passou com 26 suítes e 231 testes.

@@ -352,3 +352,9 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Decisão:** `/pagamento/[id]` carrega a contratação em `awaiting_payment`, valida os campos localmente, tokeniza o cartão somente em memória e simula aprovação ou recusa. O cartão terminado em `0002` representa recusa no sandbox; os demais cartões de teste válidos podem aprovar.
 - **Segurança:** o número completo e o CVV não entram no objeto da contratação nem são persistidos. O comprovante guarda apenas o identificador, o valor e os quatro últimos dígitos.
 - **Limite:** a tokenização e o pagamento reais dependem da TSK-01 do backend e do SDK sandbox definido pelo projeto. Nenhum backend foi alterado.
+
+### DT-40: Lista de notificações ligada ao contrato do backend
+- **Data:** 2026-11-29 · **Task:** #556 · **Status:** Provisória
+- **Decisão:** a rota `/notificacoes` consulta `GET /api/v1/me/notifications` com o usuário identificado pelo JWT. A tela exibe estados de carregamento, vazio e erro, ordena os itens por `createdAt` e mostra textos locais para cada tipo de evento.
+- **Navegação:** o papel da tela é recebido pela entrada do usuário (`tutor` na Home, Resultados e Perfil; `host` no painel do Anfitrião). Referências de `contract` levam à lista correspondente, referências de `conversation` levam ao chat com o `role` correto; no fluxo simulado do Tutor, o `hostId` é resolvido pela contratação antes de montar a rota. Referências de `provider_validation` levam ao Perfil do Tutor ou ao painel do Anfitrião. Notificações sem referência continuam visíveis, mas não são clicáveis.
+- **Limite:** a lista de contratações e o histórico do chat ainda usam as implementações provisórias das DT-34 e DT-37. A marcação como lida e o push ficam fora da Sprint 9. Nenhum backend foi alterado.

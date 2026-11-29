@@ -72,7 +72,12 @@ export default function PerfilScreen() {
             <Text accessibilityRole="header" style={styles.pageTitle}>Meu Perfil</Text>
           </View>
           <View style={styles.headerActions}>
-            <TouchableOpacity accessibilityLabel="Notificações" accessibilityRole="button" style={styles.headerButton}>
+            <TouchableOpacity
+              accessibilityLabel="Notificações"
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/notificacoes', params: { role: 'tutor' } })}
+              style={styles.headerButton}
+            >
               <Icon color={theme.colors.title} name="notifications" size={theme.icon.medium} />
             </TouchableOpacity>
             <TouchableOpacity accessibilityLabel="Configurações" accessibilityRole="button" style={styles.headerButton}>

@@ -2,15 +2,16 @@
 
 Lista viva. Mova os itens entre as seções conforme o estado real, e apague da seção **Concluído** o que tiver mais de duas tasks (o histórico fica no `LOG_DESENVOLVIMENTO.md`).
 
-> Última atualização: 2026-11-16
+> Última atualização: 2026-11-29
 
 ## Próxima atividade recomendada
-1. **#531:** validar a tela de pagamento no Expo Go e, com autorização, fazer commit e PR.
+1. **#556:** validar a lista de notificações no Expo Go e acompanhar a revisão do PR !136.
 
 ## Em andamento
-- **#531:** fluxo implementado na branch `feature/531-implementar-a-tela-de-pagamento-com-cartao-e-nova-tentativa-no-mobile`, com tokenização e gateway simulados. Falta validação visual, commit e push.
+- **#556:** PR !136 aberto para a `develop`; falta validação visual no Expo Go e revisão.
 
 ## Pendente
+- **#556:** a contratação abre a tela provisória de Minhas contratações e o chat ainda usa o fluxo simulado; marcação como lida e push ficaram fora da Sprint 9.
 - **Integração real da #531:** substituir a tokenização e o pagamento simulados pelo SDK/API de sandbox definido no backend; não alterar o backend nesta etapa.
 - **Integração real da #552:** substituir o transporte simulado pela WebSocket autenticada da TSK-01 do backend; não alterar o backend nesta etapa.
 - **Integração real da #549:** substituir o histórico simulado pela API de conversas da TSK-02 do backend; não alterar o backend nesta etapa.

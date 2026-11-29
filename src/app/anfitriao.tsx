@@ -114,6 +114,7 @@ export default function HostPanelScreen() {
           <TouchableOpacity
             accessibilityLabel="Notificações"
             accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/notificacoes', params: { role: 'host' } })}
             style={styles.headerButton}
           >
             <Icon color={theme.colors.title} name="notifications" size={theme.icon.medium} />

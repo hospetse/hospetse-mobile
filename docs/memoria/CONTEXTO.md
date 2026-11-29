@@ -1,7 +1,7 @@
 # Contexto do projeto: Hospetse Mobile
 
 > Resumo principal para retomar o trabalho. Mantenha curto e fiel ao código.
-> Última atualização: 2026-11-16. A Task 565 está implementada localmente na branch `feature/565-implementar-a-solicitacao-de-visita-ou-passeio-no-mobile`, baseada no `develop` após o PR 106 (`89702bd`).
+> Última atualização: 2026-11-29. A Task 556 está implementada localmente na branch `feature/556-implementar-a-lista-de-notificacoes-no-mobile`, baseada na versão mais recente da implementação Mobile (#531).
 >
 > Os repositórios `hospetse-backend` e `hospetse-auth-service` estão clonados em `HOSPETSE/`, ao lado deste. Use-os para ler as rotas reais (rodar `git pull` antes). Não edite sem pedido.
 
@@ -40,7 +40,7 @@ App mobile do Hospetse para tutores encontrarem e contratarem cuidadores de pets
 | `src/constants/sampleData.ts` | Usuário de exemplo e fallback de pets somente para a prévia de desenvolvimento do chat. |
 | `src/constants/sampleChat.ts`, `addOns.ts` | Conversa de exemplo do chat e serviços adicionais da reserva (provisórios). |
 | `src/context/SignupContext.tsx`, `SessionContext.tsx`, `PetsContext.tsx` | Dados do cadastro, perfil atual e lista de pets do Tutor, somente em memória. O `SessionContext` tem o `logout()` local (DT-25), e o `PetsContext` carrega e atualiza pets pela API (DT-29). |
-| `src/services/` | `api.ts` (`authApi`, `backendApi` com token e renovação, `SessionExpiredError`), `auth.ts` (`requestPin`, `register`, `login`, `getErrorStatus`, `isRequestError`), `token-storage.ts` (SecureStore nativo), `token-storage.web.ts` (tokens em memória), `users.ts` (`GET /api/v1/me`), `pets.ts` (`GET` e `POST /api/v1/me/pets`), `hostReservations.ts` (fila de solicitações do Host) e os serviços de Hosts e reservas do Tutor. `serviceRequests.ts` mantém o contrato simulado da #565 até a API existir; `tutorConversations.ts` mantém o histórico simulado vinculado à contratação para a #549; `tutorPayments.ts` mantém a tokenização e o pagamento de sandbox da #531. |
+| `src/services/` | `api.ts` (`authApi`, `backendApi` com token e renovação, `SessionExpiredError`), `auth.ts` (`requestPin`, `register`, `login`, `getErrorStatus`, `isRequestError`), `token-storage.ts` (SecureStore nativo), `token-storage.web.ts` (tokens em memória), `users.ts` (`GET /api/v1/me`), `pets.ts` (`GET` e `POST /api/v1/me/pets`), `notifications.ts` (`GET /api/v1/me/notifications`), `hostReservations.ts` (fila de solicitações do Host) e os serviços de Hosts e reservas do Tutor. `serviceRequests.ts` mantém o contrato simulado da #565 até a API existir; `tutorConversations.ts` mantém o histórico simulado vinculado à contratação para a #549; `tutorPayments.ts` mantém a tokenização e o pagamento de sandbox da #531. |
 | `src/utils/` | Funções sem visual (`formatPhone`, `isStrongPassword`, `requestPinErrorMessage`, `validateSignup`, `validateLogin`, `validateReservation`, `calendar`, `chat`, `money` e `searchParams`, que converte a busca em parâmetros da rota). |
 | `__tests__/`, `test-utils/` | Testes Jest e utilitários de teste (erros HTTP falsos, espião do console). |
 | `.kiro/steering/` | Regras do Kiro: arquitetura e código (`hospetse-architecture.md`), git (`git-workflow.md`), memória (`memoria-projeto.md`) e retomada (`retomar-contexto.md`, manual). |
@@ -67,6 +67,7 @@ App mobile do Hospetse para tutores encontrarem e contratarem cuidadores de pets
 | `/minhas-contratacoes` | `minhas-contratacoes.tsx` | **#534.** Lista provisória de contratações do Tutor, com status, Host, pet, período, valor, estados de carregamento/vazio/erro e ações para pagamento, acompanhamento e chat. A fonte ainda é simulada até o backend publicar o contrato. |
 | `/pagamento/[id]` | `pagamento/[id].tsx` | **#531.** Tela de pagamento simulada com resumo da contratação, cartão tokenizado em sandbox, validação, aprovação, recusa, nova tentativa e comprovante. A contratação muda para confirmada apenas no mock. |
 | `/acompanhamento/[id]` | `acompanhamento/[id].tsx` | **#543.** Timeline provisória do serviço, com Host, pet, período, status atual e atualização periódica simulada. A integração real depende da API do backend. |
+| `/notificacoes` | `notificacoes.tsx` | **#556.** Lista as notificações do usuário autenticado, em ordem da mais recente para a mais antiga, com estados de carregamento, vazio e erro e acesso ao conteúdo relacionado. |
 A busca (#477) é um modal por cima da Home ou dos resultados, não uma rota. Os filtros também são um modal (`FiltersModal`), aberto pelos resultados.
 
 Telas que o código já indica e que ainda não existem: Reservas e Perfil (abas da Home e "Ver minhas reservas") e conclusão do perfil do Tutor (ADR-011; a rota `PUT /api/v1/me/tutor-profile` existe no back-end). Para a lista completa, consulte o Figma e a Wiki (Desenvolvimento > Front-end > Fluxo de Telas).
@@ -80,7 +81,8 @@ Telas que o código já indica e que ainda não existem: Reservas e Perfil (abas
 | `InfoIcon` | Ícone "i" laranja das dicas de formulário. |
 | `Skeleton` | Bloco que pulsa durante o carregamento. Usado nos resultados e no detalhe do Host. |
 | `Icon` | Ícones Material Symbols Outlined. A lista está em `ICON_PATHS`, no `Icon.tsx`. |
-| `UserHeader` | Foto, nome e cidade do Tutor, o sino e, com `onLogout`, o botão "Sair". Usado na Home e nos resultados. |
+| `UserHeader` | Foto, nome e cidade do Tutor, o sino com `onNotifications` e, com `onLogout`, o botão "Sair". Usado na Home e nos resultados. |
+| `NotificationCard` | Card de notificação com ícone, título, texto, data, estado não lido e acesso ao conteúdo relacionado. |
 | `FiltersModal` | Filtros em tela cheia: tipo de serviço, porte, faixa de preço e comodidades, com "Limpar filtros" e "Aplicar Filtros". Exporta `ResultFilters` e `EMPTY_RESULT_FILTERS`. |
 | `PriceSlider` | Barra de preço máximo feita só com Views (sem biblioteca), com ações de aumentar e diminuir para o leitor de tela. |
 | `AmenityItem` | Comodidade do Host: ícone num círculo e nome. |
@@ -134,6 +136,7 @@ Telas que o código já indica e que ainda não existem: Reservas e Perfil (abas
   - `GET /api/v1/me/host/reservations` (#485), usado pela lista de solicitações do Host (#486).
   - `POST /api/v1/me/host/reservations/:id/accept` e `/reject` (#491), usados na decisão do Host (#492).
   - `GET /api/v1/me/host/agenda`, `POST /api/v1/me/host/agenda/blocks` e `DELETE /api/v1/me/host/agenda/blocks/{id}` (#482), usados na agenda (#483).
+  - `GET /api/v1/me/notifications` (#555), usado pela lista `/notificacoes` da #556; a API já publica tipo, referência, estado de leitura e data de criação.
   - Os filtros de serviço, comodidades e vários portes ainda não existem na API e ficam sem efeito (DT-20).
 - O CORS para `localhost:8081` está liberado no Auth e no back-end. Na Web, os tokens ficam só na memória e somem no reload (DT-24).
 
@@ -144,7 +147,7 @@ Telas que o código já indica e que ainda não existem: Reservas e Perfil (abas
 - Commit, push, PR e merge só com autorização da desenvolvedora.
 - Bibliotecas com código nativo fora do Expo Go exigem development build: evite.
 
-## Último estado conhecido (2026-11-16)
+## Último estado conhecido (2026-11-29)
 
 - O PR 106 restaurou o cadastro de Host no `develop` no commit `89702bd`, após o revert do PR 105.
 - A Task 565 está implementada localmente na branch `feature/565-implementar-a-solicitacao-de-visita-ou-passeio-no-mobile`; ainda não foi commitada nem enviada.
@@ -154,5 +157,8 @@ Telas que o código já indica e que ainda não existem: Reservas e Perfil (abas
 - A #549 está implementada e mergeada no PR 107; a #552 está sendo implementada nesta branch nova a partir do `develop` já atualizado (`db1ab83`). A conversa agora possui transporte simulado em tempo real, histórico compartilhado, envio por papel e bloqueio de contratação encerrada.
 - A #531 está implementada localmente na branch `feature/531-implementar-a-tela-de-pagamento-com-cartao-e-nova-tentativa-no-mobile`, baseada no `develop` após o PR 132 (`e1878fa`). O pagamento usa tokenização e gateway de sandbox simulado; nenhum dado de cartão é persistido.
 - A validação da #531 passou: `npx tsc --noEmit`, 24 suítes e 222 testes Jest e `node node_modules/expo/bin/cli export --platform web` com 1033 módulos. A implementação permanece local e ainda não foi commitada nem enviada.
+- A #556 está implementada localmente na branch `feature/556-implementar-a-lista-de-notificacoes-no-mobile`, baseada na versão mais recente da implementação Mobile. A tela `/notificacoes` consulta o endpoint publicado, mostra carregamento, vazio, erro e itens não lidos, e os ícones de notificações existentes agora abrem a nova rota.
+- A validação da #556 passou: `npx tsc --noEmit`, 26 suítes e 227 testes Jest e `npx expo export --platform web` com 1039 módulos. Nenhum backend foi alterado.
+- A integração do destino de contratação ainda usa a tela provisória de Minhas contratações (#534), o chat ainda é simulado (#549/#552), e marcação como lida e push ficaram fora da task.
 - A integração real depende da TSK-01 do backend HSP-PBI-067. Nenhum backend foi alterado.
 - Falta validar o fluxo visual no Expo Go, depois obter autorização para commit, push e PR.

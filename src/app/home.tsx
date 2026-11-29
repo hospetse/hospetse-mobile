@@ -142,6 +142,7 @@ export default function HomeScreen() {
           city={SAMPLE_USER.city}
           name={userName}
           onLogout={handleLogout}
+          onNotifications={() => router.push('/notificacoes')}
         />
 
         {currentUser && !currentUser.permissions.canContract ? (

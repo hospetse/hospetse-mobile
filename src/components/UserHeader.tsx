@@ -8,10 +8,11 @@ type UserHeaderProps = {
   city: string;
   name: string;
   onLogout?: () => void;
+  onNotifications?: () => void;
 };
 
 // Cabeçalho com a foto, o nome e a cidade do Tutor, e o sino de notificações
-export function UserHeader({ avatarUri, city, name, onLogout }: UserHeaderProps) {
+export function UserHeader({ avatarUri, city, name, onLogout, onNotifications }: UserHeaderProps) {
   return (
     <View style={styles.header}>
       <View style={styles.userRow}>
@@ -27,7 +28,12 @@ export function UserHeader({ avatarUri, city, name, onLogout }: UserHeaderProps)
             <Text style={styles.logoutText}>Sair</Text>
           </TouchableOpacity>
         ) : null}
-        <TouchableOpacity accessibilityLabel="Notificações" style={styles.bell}>
+        <TouchableOpacity
+          accessibilityLabel="Notificações"
+          accessibilityRole="button"
+          onPress={onNotifications}
+          style={styles.bell}
+        >
           <Icon color={theme.colors.title} name="notifications" size={theme.icon.medium} />
         </TouchableOpacity>
       </View>

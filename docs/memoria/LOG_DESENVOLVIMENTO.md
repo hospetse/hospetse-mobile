@@ -482,3 +482,13 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Decisões:** DT-39.
 - **Limite:** SDK/API de pagamento real e contrato backend ainda dependem da TSK-01; nenhum backend foi alterado.
 - **Verificação:** `npx tsc --noEmit`, 24 suítes e 222 testes Jest passaram; `node node_modules/expo/bin/cli export --platform web` passou com 1033 módulos.
+
+## 2026-11-29: Lista de notificações no Mobile (#556)
+- **Objetivo:** implementar a lista de notificações do usuário no Mobile a partir do endpoint publicado pelo backend.
+- **Branch:** `feature/556-implementar-a-lista-de-notificacoes-no-mobile`, criada sobre a versão mais recente da implementação Mobile (#531).
+- **Arquivos:** criada a rota `src/app/notificacoes.tsx`, o componente `src/components/NotificationCard.tsx`, o serviço `src/services/notifications.ts`, a apresentação em `src/utils/notifications.ts` e os testes da tela e do serviço; alterados os pontos existentes do sino de notificações em Home, resultados, Perfil, painel do Anfitrião e `UserHeader`.
+- **O que mudou:** consulta `GET /api/v1/me/notifications`, ordenação por data, textos locais por tipo, estados de carregamento, vazio, erro com retry e navegação por referência para contratação, conversa ou Perfil. Itens não lidos recebem destaque visual.
+- **Decisões:** DT-40.
+- **Limite:** a tela de contratação ainda é provisória, o chat ainda usa o transporte simulado e marcação como lida e push ficaram fora da Sprint 9. Nenhum backend foi alterado.
+- **Verificação:** `npx tsc --noEmit`, 26 suítes e 227 testes Jest e `npx expo export --platform web` passaram; o bundle foi gerado com 1039 módulos. `git diff --check` passou. A validação visual no Expo Go ainda não foi executada.
+- **Commits / PR:** ainda não commitado, enviado ou aberto; a descrição do PR deve registrar as pendências acima.

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,8 +8,12 @@ import { NotificationCard } from '../components/NotificationCard';
 import { Skeleton } from '../components/Skeleton';
 import { theme } from '../constants/theme';
 import { listMyNotifications, UserNotification } from '../services/notifications';
+import { listMyReservations } from '../services/tutorReservations';
+import type { ConversationRole } from '../services/tutorConversations';
 
 export default function NotificationsScreen() {
+  const { role } = useLocalSearchParams<{ role?: ConversationRole }>();
+  const currentRole: ConversationRole = role === 'host' ? 'host' : 'tutor';
   const [notifications, setNotifications] = useState<UserNotification[] | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -32,23 +36,39 @@ export default function NotificationsScreen() {
     };
   }, [attempt]);
 
-  function openNotification(notification: UserNotification) {
+  async function openNotification(notification: UserNotification) {
     const reference = notification.reference;
     if (!reference) {
       return;
     }
     if (reference.type === 'contract') {
-      router.push({ pathname: '/minhas-contratacoes', params: { notificationId: reference.id } });
-      return;
-    }
-    if (reference.type === 'conversation') {
-      router.push({
-        pathname: '/chat/[id]',
-        params: { id: reference.id, conversationId: reference.id },
+      router.push(currentRole === 'host' ? '/reservas' : {
+        pathname: '/minhas-contratacoes',
+        params: { notificationId: reference.id },
       });
       return;
     }
-    router.push('/perfil');
+    if (reference.type === 'conversation') {
+      if (currentRole === 'host') {
+        router.push({
+          pathname: '/chat/[id]',
+          params: { id: 'host-current', conversationId: reference.id, role: 'host' },
+        });
+        return;
+      }
+      const page = await listMyReservations();
+      const reservation = page.items.find((item) => item.id === reference.id);
+      if (!reservation) {
+        router.push('/minhas-contratacoes');
+        return;
+      }
+      router.push({
+        pathname: '/chat/[id]',
+        params: { id: reservation.hostId, conversationId: reference.id, role: 'tutor' },
+      });
+      return;
+    }
+    router.push(currentRole === 'host' ? '/anfitriao' : '/perfil');
   }
 
   return (
@@ -91,7 +111,7 @@ export default function NotificationsScreen() {
               <NotificationCard
                 key={notification.id}
                 notification={notification}
-                onPress={() => openNotification(notification)}
+                onPress={() => void openNotification(notification)}
               />
             ))}
           </View>

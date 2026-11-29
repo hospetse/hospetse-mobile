@@ -75,7 +75,7 @@ export default function PerfilScreen() {
             <TouchableOpacity
               accessibilityLabel="Notificações"
               accessibilityRole="button"
-              onPress={() => router.push('/notificacoes')}
+              onPress={() => router.push({ pathname: '/notificacoes', params: { role: 'tutor' } })}
               style={styles.headerButton}
             >
               <Icon color={theme.colors.title} name="notifications" size={theme.icon.medium} />

@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../components/Button';
@@ -68,6 +68,7 @@ function serverErrors(error: unknown): TutorProfileFormErrors {
 
 export default function EditProfileScreen() {
   const { currentUser, saveCurrentUser } = useSession();
+  const isProfileIncomplete = currentUser?.profile.status === 'incomplete';
   const [values, setValues] = useState<TutorProfileFormValues>(EMPTY_VALUES);
   const [errors, setErrors] = useState<TutorProfileFormErrors>({});
   const [saving, setSaving] = useState(false);
@@ -75,6 +76,12 @@ export default function EditProfileScreen() {
   const [errorVisible, setErrorVisible] = useState(false);
 
   const lockedIdentity = currentUser?.profile.status === 'complete';
+
+  useEffect(() => {
+    if (currentUser && !isProfileIncomplete) {
+      router.replace('/perfil');
+    }
+  }, [currentUser, isProfileIncomplete]);
 
   function update(changes: Partial<TutorProfileFormValues>) {
     setValues((current) => ({ ...current, ...changes }));
@@ -130,6 +137,10 @@ export default function EditProfileScreen() {
   const userName = currentUser?.user.name ?? '';
   const userEmail = currentUser?.user.email ?? '';
 
+  if (currentUser && !isProfileIncomplete) {
+    return null;
+  }
+
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <KeyboardAvoidingView
@@ -143,14 +154,14 @@ export default function EditProfileScreen() {
             <Icon color={theme.colors.title} name="arrow_back" size={theme.icon.large} />
           </TouchableOpacity>
           <View style={styles.headerText}>
-            <Text accessibilityRole="header" style={styles.title}>Editar dados pessoais</Text>
-            <Text style={styles.subtitle}>Atualize seus dados para manter seu perfil completo.</Text>
+            <Text accessibilityRole="header" style={styles.title}>Completar perfil</Text>
+            <Text style={styles.subtitle}>Preencha seus dados para poder contratar serviços.</Text>
           </View>
         </View>
 
         <View style={styles.notice}>
           <Icon color={theme.colors.subtitle} name="verified_user" size={theme.icon.medium} />
-          <Text style={styles.noticeText}>Nome e e-mail pertencem à conta e não podem ser alterados nesta tela. Os demais dados começam vazios quando ainda não são retornados pelo perfil; CPF e data de nascimento ficam bloqueados após o perfil completar.</Text>
+          <Text style={styles.noticeText}>Nome e e-mail pertencem à conta e não podem ser alterados nesta tela. Preencha todos os dados obrigatórios para concluir seu perfil.</Text>
         </View>
 
         <View style={styles.card}>

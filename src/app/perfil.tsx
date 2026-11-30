@@ -105,7 +105,7 @@ export default function PerfilScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}><Text accessibilityRole="header" style={styles.sectionLabel}>MINHA CONTA</Text><Text style={styles.sectionHint}>Preferências & Dados</Text></View>
           <View style={[styles.card, styles.menuCard]}>
-            {[...MENU_ITEMS, profileItem].map((item, index) => (
+            {(isProfileIncomplete ? [...MENU_ITEMS, profileItem] : MENU_ITEMS).map((item, index) => (
               <View key={item.key} style={index > 0 ? styles.menuDivider : undefined}>
                 <ProfileMenuItem badge={item.badge} icon={item.icon} iconBackground={item.iconBackground} iconColor={item.iconColor} onPress={item.onPress} subtitle={item.subtitle} title={item.title} />
               </View>

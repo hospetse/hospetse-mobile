@@ -16,8 +16,9 @@ import { FieldError } from '../components/FieldError';
 import { theme } from '../constants/theme';
 import { useSession } from '../context/SessionContext';
 import { getErrorStatus, isRequestError, login } from '../services/auth';
-import { saveTokens } from '../services/token-storage';
+import { clearTokens, saveTokens } from '../services/token-storage';
 import { getCurrentUser } from '../services/users';
+import { accountStateMessage } from '../utils/accountStateMessage';
 import { LoginFormErrors, validateLogin } from '../utils/validateLogin';
 
 type ServerError = {
@@ -97,7 +98,14 @@ export default function LoginScreen() {
     try {
       saveCurrentUser(await getCurrentUser());
       router.replace('/home');
-    } catch {
+    } catch (profileError) {
+      // Conta suspensa, banida ou inativa: o back-end recusa o /me e o acesso salvo é descartado
+      const accountMessage = accountStateMessage(profileError);
+      if (accountMessage) {
+        await clearTokens();
+        setServerError({ ...accountMessage, buttonTitle: 'Voltar', goToSignup: false });
+        return;
+      }
       setServerError({
         title: 'Não foi possível carregar seu perfil',
         message: 'Seu acesso foi salvo. Verifique sua conexão e tente novamente.',
@@ -145,6 +153,13 @@ export default function LoginScreen() {
           buttonTitle: 'Voltar',
           goToSignup: false,
         });
+        return;
+      }
+
+      // Bloqueio por tentativas (Auth) ou conta restrita: mensagem própria de cada estado
+      const accountMessage = accountStateMessage(loginError);
+      if (accountMessage) {
+        setServerError({ ...accountMessage, buttonTitle: 'Voltar', goToSignup: false });
         return;
       }
 

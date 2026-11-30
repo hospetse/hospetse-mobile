@@ -15,6 +15,7 @@ import { AmenityItem } from '../../components/AmenityItem';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { OutlineButton } from '../../components/OutlineButton';
+import { ReportModal } from '../../components/ReportModal';
 import { RoutineModal } from '../../components/RoutineModal';
 import { Skeleton } from '../../components/Skeleton';
 import { theme } from '../../constants/theme';
@@ -25,6 +26,7 @@ import {
   HostPage,
   lowestPrice,
 } from '../../services/hosts';
+import { USE_SAMPLE_PENALTIES } from '../../services/penalties';
 import { formatDate, fromIsoDate } from '../../utils/calendar';
 
 // Quantas fotos da galeria aparecem; a última mostra "+N" quando há mais
@@ -51,6 +53,7 @@ export default function HostDetailsScreen() {
   const [state, setState] = useState<LoadState>('loading');
   const [showFullDescription, setShowFullDescription] = useState(false);
   const [showRoutine, setShowRoutine] = useState(false);
+  const [showReport, setShowReport] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -298,6 +301,12 @@ export default function HostDetailsScreen() {
               <Text style={styles.linkSmall}>Ler mais</Text>
             </TouchableOpacity>
           ) : null}
+          {/* Denúncia do perfil (#417): só com o users.id do Host, que é o alvo aceito pelo POST /api/v1/reports */}
+          {host.userId || USE_SAMPLE_PENALTIES ? (
+            <TouchableOpacity accessibilityRole="button" onPress={() => setShowReport(true)} style={styles.readMore}>
+              <Text style={styles.reportLink}>Denunciar este perfil</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       </ScrollView>
 
@@ -314,6 +323,12 @@ export default function HostDetailsScreen() {
         </View>
       </View>
 
+      <ReportModal
+        onClose={() => setShowReport(false)}
+        target={{ type: 'user', id: host.userId ?? host.id }}
+        visible={showReport}
+      />
+
       <RoutineModal
         onClose={() => setShowRoutine(false)}
         steps={extras.routineSteps}
@@ -324,6 +339,11 @@ export default function HostDetailsScreen() {
 }
 
 const styles = StyleSheet.create({
+  reportLink: {
+    color: theme.colors.error,
+    fontFamily: theme.fonts.semiBold,
+    fontSize: theme.typography.caption,
+  },
   screen: {
     backgroundColor: theme.colors.background,
     flex: 1,

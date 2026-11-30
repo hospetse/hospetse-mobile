@@ -10,6 +10,8 @@ export type ProviderType = 'hotel' | 'pet_sitter' | 'pet_walker';
 // A API só manda cidade e bairro: rua, número e CEP nunca aparecem (LGPD).
 export type HostDetails = {
   id: string;
+  // users.id do Host, alvo da denúncia (#417). [provisório] O GET /api/v1/hosts/{id} ainda não devolve: pedir na #582
+  userId?: string;
   // Opcional até a API atual de Hosts ser substituída pela API de cuidadores (#564).
   providerType?: ProviderType;
   name: string;

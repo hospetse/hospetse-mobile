@@ -1,7 +1,7 @@
 # Contexto do projeto: Hospetse Mobile
 
 > Resumo principal para retomar o trabalho. Mantenha curto e fiel ao código.
-> Última atualização: 2026-11-30. A Task 293 está implementada localmente na branch `feature/293-implementar-a-edicao-de-dados-pessoais-no-mobile`, baseada no `develop` após o merge do PR !136 (`f0df472`).
+> Última atualização: 2026-11-30. A Task 293 está implementada localmente na branch `feature/293-implementar-a-edicao-de-dados-pessoais-no-mobile`, baseada no `develop` após o merge do PR !136 (`f0df472`). A task foi ajustada pela PO para completar perfil; edição de perfis completos ficou para a Sprint 10.
 >
 > Os repositórios `hospetse-backend` e `hospetse-auth-service` estão clonados em `HOSPETSE/`, ao lado deste. Use-os para ler as rotas reais (rodar `git pull` antes). Não edite sem pedido.
 
@@ -68,7 +68,7 @@ App mobile do Hospetse para tutores encontrarem e contratarem cuidadores de pets
 | `/pagamento/[id]` | `pagamento/[id].tsx` | **#531.** Tela de pagamento simulada com resumo da contratação, cartão tokenizado em sandbox, validação, aprovação, recusa, nova tentativa e comprovante. A contratação muda para confirmada apenas no mock. |
 | `/acompanhamento/[id]` | `acompanhamento/[id].tsx` | **#543.** Timeline provisória do serviço, com Host, pet, período, status atual e atualização periódica simulada. A integração real depende da API do backend. |
 | `/notificacoes` | `notificacoes.tsx` | **#556.** Lista as notificações do usuário autenticado, em ordem da mais recente para a mais antiga, com estados de carregamento, vazio e erro e acesso ao conteúdo relacionado. |
-| `/perfil/editar` | `perfil/editar.tsx` | **#293.** Formulário para editar telefone, contato de emergência e endereço; nome e e-mail são somente leitura. CPF e data de nascimento começam vazios quando a API não os retorna e seguem a regra de edição provisória da task. |
+| `/perfil/editar` | `perfil/editar.tsx` | **#293.** Formulário para completar o perfil do Tutor; aparece somente para perfis incompletos. Nome e e-mail são somente leitura. CPF, data de nascimento, telefone, contato de emergência e endereço são preenchidos antes do `PUT`. |
 A busca (#477) é um modal por cima da Home ou dos resultados, não uma rota. Os filtros também são um modal (`FiltersModal`), aberto pelos resultados.
 
 Telas que o código já indica e que ainda não existem: Reservas e Perfil (abas da Home e "Ver minhas reservas") e conclusão do perfil do Tutor (ADR-011; a rota `PUT /api/v1/me/tutor-profile` existe no back-end). Para a lista completa, consulte o Figma e a Wiki (Desenvolvimento > Front-end > Fluxo de Telas).
@@ -162,7 +162,7 @@ Telas que o código já indica e que ainda não existem: Reservas e Perfil (abas
 - A validação da #556 passou: `npx tsc --noEmit`, 26 suítes e 231 testes Jest e `npx expo export --platform web` com 1039 módulos. Nenhum backend foi alterado.
 - A integração do destino de contratação ainda usa a tela provisória de Minhas contratações (#534), o chat ainda é simulado (#549/#552), e marcação como lida e push ficaram fora da task.
 - A integração real depende da TSK-01 do backend HSP-PBI-067. Nenhum backend foi alterado.
-- A #293 está implementada localmente na branch `feature/293-implementar-a-edicao-de-dados-pessoais-no-mobile`, baseada no `develop` após o merge do PR !136 (`f0df472`). A rota `/perfil/editar` envia o formulário completo para `PUT /api/v1/me/tutor-profile`, recarrega o `/me` após salvar e usa campos vazios para dados que o GET atual não retorna.
+- A #293 está implementada localmente na branch `feature/293-implementar-a-edicao-de-dados-pessoais-no-mobile`, baseada no `develop` após o merge do PR !136 (`f0df472`). A rota `/perfil/editar` agora é o fluxo de completar perfil e só aparece para usuários incompletos. Ela envia o formulário completo para `PUT /api/v1/me/tutor-profile`, recarrega o `/me` após salvar e usa campos vazios para dados que o GET atual não retorna. A edição de perfis completos foi movida pela PO para a Sprint 10.
 - A validação da #293 passou: `npx tsc --noEmit`, 27 suítes e 234 testes Jest e `npx expo export --platform web` com 1043 módulos. Nenhum backend foi alterado.
 - O fluxo ainda precisa de validação visual no Expo Go, commit e PR.
 - Falta validar o fluxo visual no Expo Go e acompanhar a revisão do PR !136.

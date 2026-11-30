@@ -5,10 +5,10 @@ Lista viva. Mova os itens entre as seções conforme o estado real, e apague da 
 > Última atualização: 2026-11-30
 
 ## Próxima atividade recomendada
-1. **#293:** validar a edição de dados pessoais no Expo Go e, com autorização, fazer commit e PR.
+1. **#293:** validar o completar perfil no Expo Go e, com autorização, fazer commit e PR.
 
 ## Em andamento
-- **#293:** fluxo implementado na branch `feature/293-implementar-a-edicao-de-dados-pessoais-no-mobile`; falta validação visual, commit e push.
+- **#293:** fluxo de completar perfil implementado na branch `feature/293-implementar-a-edicao-de-dados-pessoais-no-mobile`; falta validação visual, commit e push.
 
 ## Pendente
 - **#556:** a contratação abre a tela provisória de Minhas contratações e o chat ainda usa o fluxo simulado; marcação como lida e push ficaram fora da Sprint 9.

@@ -504,12 +504,12 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Testes:** acrescentado cenário de falha ao abrir uma conversa do Tutor.
 - **Verificação:** a suíte completa passou com 26 suítes e 231 testes.
 
-## 2026-11-30: Edição de dados pessoais no Mobile (#293)
-- **Objetivo:** implementar a edição de dados pessoais do Tutor conforme a #290 e a rota `PUT /api/v1/me/tutor-profile`.
+## 2026-11-30: Completar perfil do Tutor no Mobile (#293)
+- **Objetivo:** implementar o fluxo de completar o perfil do Tutor para liberar a contratação.
 - **Branch:** `feature/293-implementar-a-edicao-de-dados-pessoais-no-mobile`, criada do `develop` após o merge do PR !136 (`f0df472`).
-- **Arquivos:** criada a rota `src/app/perfil/editar.tsx`, o serviço `src/services/tutorProfile.ts`, a validação `src/utils/validateTutorProfile.ts` e os testes `__tests__/validateTutorProfile-test.ts`; alterado `src/app/perfil.tsx` para abrir a edição.
-- **O que mudou:** formulário completo com nome e e-mail somente leitura, campos editáveis de CPF, data de nascimento, telefone, contato de emergência e endereço, validação por campo, integração com o PUT, recarregamento do `/me` após salvar e tratamento do teclado com `KeyboardAvoidingView`.
+- **Arquivos:** criada a rota `src/app/perfil/editar.tsx`, o serviço `src/services/tutorProfile.ts`, a validação `src/utils/validateTutorProfile.ts` e os testes `__tests__/validateTutorProfile-test.ts`; alterado `src/app/perfil.tsx` para abrir o completar perfil somente para perfis incompletos.
+- **O que mudou:** formulário completo com nome e e-mail somente leitura, preenchimento de CPF, data de nascimento, telefone, contato de emergência e endereço, validação por campo, integração com o PUT, recarregamento do `/me` após salvar e tratamento do teclado com `KeyboardAvoidingView`.
 - **Decisões:** DT-41.
-- **Limite:** o GET `/me` atual não devolve os campos completos do perfil; nesta primeira versão eles começam vazios quando ausentes e precisam ser preenchidos antes do envio. Nenhum backend foi alterado.
+- **Limite:** o GET `/me` atual não devolve os campos completos do perfil; nesta primeira versão eles começam vazios e precisam ser preenchidos no completar perfil. A edição de perfis completos foi movida para a Sprint 10 pela PO. Nenhum backend foi alterado.
 - **Verificação:** `npx tsc --noEmit`, 27 suítes e 234 testes Jest e `npx expo export --platform web` com 1043 módulos passaram; `git diff --check` passou.
-- **Commits / PR:** ainda não commitado, enviado ou aberto; falta validação visual no Expo Go.
+- **Commits / PR:** PR !148 aberto para a `develop`; a descrição será atualizada para o novo escopo.

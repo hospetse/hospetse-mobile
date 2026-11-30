@@ -373,3 +373,9 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Campos:** nome e e-mail são somente leitura; CPF, data de nascimento, telefone, contato de emergência e endereço são preenchidos no completar perfil. Perfis completos não veem a entrada de edição; a edição fica para a Sprint 10 junto da rota de leitura detalhada.
 - **Teclado:** a tela usa `KeyboardAvoidingView` e `ScrollView` com `keyboardShouldPersistTaps="handled"`, usando `padding` no iOS e `height` no Android.
 - **Limite:** o `GET /me` atual não devolve os campos completos do perfil; por isso o completar perfil começa com os campos ausentes vazios. A edição parcial de perfis completos depende de uma rota de leitura futura. Nenhum backend foi alterado.
+
+### DT-43: Rotina diária do Host com passeio e banho por interruptor
+- **Data:** 2026-11-30 · **Task:** #540 · **Status:** Provisória
+- **Decisão:** a rotina fica em `/rotina/[id]`, aberta pelo botão "Registrar rotina" do card em `/hospedagem-ativa`. Usa `POST` e `GET /api/v1/reservations/{id}/activities` (#539). O back-end trata passeio e banho como opcionais, porque o serviço não diz o que inclui; no app eles só aparecem quando o Host responde Sim em "Teve passeio?" ou "Teve banho?". A medicação só aparece quando a hospedagem tem `medications`. A hora da medicação é HH:MM de hoje, no fuso do aparelho, escolhida no seletor de hora do sistema (`TimeField`, com `@react-native-community/datetimepicker` 9.2.1, incluso no Expo Go); na web vira texto HH:MM.
+- **Registros de hoje:** o GET devolve a hospedagem inteira; o app filtra pelo dia local de `registeredAt` e agrupa as partes salvas juntas; cada registro fica fechado mostrando a hora e abre ao tocar.
+- **Limite:** textos provisórios até o design. A simulação reaproveita `EXPO_PUBLIC_USE_SAMPLE_STAYS`.

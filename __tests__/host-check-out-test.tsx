@@ -1,4 +1,5 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
+import { useLocalSearchParams } from 'expo-router';
 
 import HostStaysScreen from '../src/app/hospedagem-ativa';
 import HostReservationsScreen from '../src/app/reservas';
@@ -14,6 +15,7 @@ import { apiError, networkError } from '../test-utils/http';
 
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn(), replace: jest.fn() },
+  useLocalSearchParams: jest.fn(() => ({})),
 }));
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -69,6 +71,15 @@ describe('Hospedagem em andamento: check-out', () => {
     expect(screen.getByRole('button', { name: 'Concluir check-out' })).toBeOnTheScreen();
   });
 
+  test('mostra a confirmação depois de salvar a rotina', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValueOnce({ rotina: 'salva', pet: 'Thor' });
+    mockedPending.mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0 });
+    mockedAccepted.mockResolvedValue([]);
+    mockedInProgress.mockResolvedValue([IN_PROGRESS_STAY]);
+    await render(<HostStaysScreen />);
+    expect(await screen.findByText('Rotina de Thor registrada.')).toBeOnTheScreen();
+  });
+
   test('mostra o contato do Tutor, que só existe depois do check-in', async () => {
     await renderScreen();
 
@@ -122,7 +133,7 @@ describe('Hospedagem em andamento: check-out', () => {
     await user.press(await screen.findByRole('button', { name: 'Concluir check-out' }));
     await user.press(screen.getByRole('button', { name: 'Confirmar check-out' }));
 
-    expect(await screen.findByText('Esta hospedagem não está em andamento. Atualize a lista para conferir.')).toBeOnTheScreen();
+    expect(await screen.findByText('Esta hospedagem não está mais em andamento. Atualize a lista para conferir.')).toBeOnTheScreen();
     expect(screen.getByText('Thor')).toBeOnTheScreen();
   });
 });
@@ -143,14 +154,14 @@ describe('Solicitações de reserva não mostram hospedagens', () => {
 describe('Mensagens do check-out', () => {
   test('traduz os códigos de erro do back-end', () => {
     expect(hostCheckOutErrorMessage(apiError(409, 'RESERVATION_NOT_IN_PROGRESS'))).toBe(
-      'Esta hospedagem não está em andamento. Atualize a lista para conferir.',
+      'Esta hospedagem não está mais em andamento. Atualize a lista para conferir.',
     );
     expect(hostCheckOutErrorMessage(apiError(409, 'APPROVED_PAYMENT_REQUIRED'))).toBe(
-      'A hospedagem ainda não tem pagamento aprovado.',
+      'Esta hospedagem ainda não tem pagamento aprovado, então não pode ser concluída.',
     );
-    expect(hostCheckOutErrorMessage(apiError(404, 'NOT_FOUND'))).toBe('Hospedagem não encontrada.');
+    expect(hostCheckOutErrorMessage(apiError(404, 'NOT_FOUND'))).toBe('Não encontramos esta hospedagem. Atualize a lista e tente de novo.');
     expect(hostCheckOutErrorMessage(apiError(500, 'INTERNAL_ERROR'))).toBe(
-      'Não foi possível concluir o check-out. Tente de novo.',
+      'Não foi possível concluir o check-out agora. Tente de novo em instantes.',
     );
     expect(hostCheckOutErrorMessage(networkError())).toBe(
       'Não foi possível conectar. Verifique sua internet e tente de novo.',

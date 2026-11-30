@@ -13,6 +13,7 @@ import { apiError, networkError } from '../test-utils/http';
 
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn(), replace: jest.fn() },
+  useLocalSearchParams: jest.fn(() => ({})),
 }));
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -112,7 +113,7 @@ describe('Check-in da hospedagem', () => {
     await user.press(await screen.findByRole('button', { name: 'Fazer check-in' }));
     await user.press(screen.getByRole('button', { name: 'Confirmar check-in' }));
 
-    expect(await screen.findByText('O check-in só pode ser feito a partir da data de início da hospedagem.')).toBeOnTheScreen();
+    expect(await screen.findByText('Ainda não é a data de início da hospedagem. O check-in libera no dia da chegada do pet.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Fazer check-in' })).toBeOnTheScreen();
   });
 });
@@ -120,9 +121,9 @@ describe('Check-in da hospedagem', () => {
 describe('Mensagens do check-in', () => {
   test('traduz os códigos de erro do back-end', () => {
     expect(hostCheckInErrorMessage(apiError(409, 'RESERVATION_NOT_CONFIRMED'))).toBe(
-      'Esta hospedagem não está confirmada ou já teve check-in.',
+      'Esta hospedagem não está confirmada ou já teve check-in. Atualize a lista para conferir.',
     );
-    expect(hostCheckInErrorMessage(apiError(404, 'NOT_FOUND'))).toBe('Hospedagem não encontrada.');
+    expect(hostCheckInErrorMessage(apiError(404, 'NOT_FOUND'))).toBe('Não encontramos esta hospedagem. Atualize a lista e tente de novo.');
     expect(hostCheckInErrorMessage(networkError())).toBe(
       'Não foi possível conectar. Verifique sua internet e tente de novo.',
     );

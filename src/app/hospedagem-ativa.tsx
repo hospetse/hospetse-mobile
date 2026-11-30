@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -33,6 +33,14 @@ export default function HostStaysScreen() {
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [actionError, setActionError] = useState<{ title: string; message: string } | null>(null);
   const [doneMessage, setDoneMessage] = useState('');
+  // Vem da tela de rotina depois de salvar: rotina=salva e o nome do pet
+  const params = useLocalSearchParams<{ rotina?: string; pet?: string }>();
+
+  useEffect(() => {
+    if (params.rotina === 'salva') {
+      setDoneMessage(`Rotina de ${params.pet || 'o pet'} registrada.`);
+    }
+  }, [params.rotina, params.pet]);
 
   const loadStays = useCallback(() => {
     setLoadError('');

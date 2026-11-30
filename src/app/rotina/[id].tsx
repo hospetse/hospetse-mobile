@@ -48,7 +48,8 @@ export default function HostRoutineScreen() {
     setSaving(true);
     try {
       await registerHostRoutine(id, buildRoutinePayload(values, hasMedication));
-      router.back();
+      // Volta para a lista de hospedagens, que mostra a confirmação com o nome do pet
+      router.replace({ pathname: '/hospedagem-ativa', params: { rotina: 'salva', pet: petName ?? '' } });
     } catch (requestError) {
       setSaveError(hostRoutineErrorMessage(requestError));
     } finally {

@@ -75,7 +75,7 @@ describe('Registro da rotina do dia', () => {
       feeding: 'Comeu a ração',
       behavior: 'Calmo',
     });
-    expect(router.back).toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/hospedagem-ativa', params: { rotina: 'salva', pet: 'Thor' } });
   });
 
   test('mostra o erro do back-end e não volta', async () => {
@@ -87,6 +87,6 @@ describe('Registro da rotina do dia', () => {
     await user.press(screen.getByRole('button', { name: 'Salvar rotina' }));
 
     expect(await screen.findByText('A rotina só pode ser registrada durante a hospedagem em andamento.')).toBeOnTheScreen();
-    expect(router.back).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });

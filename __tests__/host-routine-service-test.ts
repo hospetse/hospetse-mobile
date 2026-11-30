@@ -30,8 +30,8 @@ describe('Serviço da rotina com a API real', () => {
     await expect(registerHostRoutine('reservation-1', { activities: 'a', feeding: 'b', behavior: 'c' })).rejects.toMatchObject({
       response: { status: 409, data: { code: 'RESERVATION_NOT_IN_PROGRESS' } },
     });
-    expect(hostRoutineErrorMessage(apiError(400, 'VALIDATION_ERROR'))).toBe('Confira os campos da rotina e tente de novo.');
-    expect(hostRoutineErrorMessage(apiError(500, 'INTERNAL_ERROR'))).toBe('Não foi possível salvar a rotina. Tente de novo.');
+    expect(hostRoutineErrorMessage(apiError(400, 'VALIDATION_ERROR'))).toBe('Algum dado da rotina não foi aceito. Confira os campos e tente de novo.');
+    expect(hostRoutineErrorMessage(apiError(500, 'INTERNAL_ERROR'))).toBe('Não foi possível salvar a rotina agora. Tente de novo em instantes.');
     expect(hostRoutineErrorMessage(networkError())).toBe('Não foi possível conectar. Verifique sua internet e tente de novo.');
   });
 });

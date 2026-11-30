@@ -58,11 +58,11 @@ describe('Serviço de check-in com a API real', () => {
 
   test('cada erro do check-in vira a mensagem da tela', () => {
     expect(hostCheckInErrorMessage(apiError(409, 'CHECK_IN_TOO_EARLY'))).toBe(
-      'O check-in só pode ser feito a partir da data de início da hospedagem.',
+      'Ainda não é a data de início da hospedagem. O check-in libera no dia da chegada do pet.',
     );
-    expect(hostCheckInErrorMessage(apiError(404, 'NOT_FOUND'))).toBe('Hospedagem não encontrada.');
+    expect(hostCheckInErrorMessage(apiError(404, 'NOT_FOUND'))).toBe('Não encontramos esta hospedagem. Atualize a lista e tente de novo.');
     expect(hostCheckInErrorMessage(apiError(500, 'INTERNAL_ERROR'))).toBe(
-      'Não foi possível registrar o check-in. Tente de novo.',
+      'Não foi possível fazer o check-in agora. Tente de novo em instantes.',
     );
   });
 });

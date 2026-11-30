@@ -187,13 +187,13 @@ export function hostRoutineErrorMessage(error: unknown): string {
   const code = (error.response.data as { code?: string } | undefined)?.code;
   switch (code) {
     case 'VALIDATION_ERROR':
-      return 'Confira os campos da rotina e tente de novo.';
+      return 'Algum dado da rotina não foi aceito. Confira os campos e tente de novo.';
     case 'RESERVATION_NOT_IN_PROGRESS':
       return 'A rotina só pode ser registrada durante a hospedagem em andamento.';
     case 'NOT_FOUND':
-      return 'Hospedagem não encontrada.';
+      return 'Não encontramos esta hospedagem. Atualize a lista e tente de novo.';
     default:
-      return 'Não foi possível salvar a rotina. Tente de novo.';
+      return 'Não foi possível salvar a rotina agora. Tente de novo em instantes.';
   }
 }
 
@@ -205,13 +205,13 @@ export function hostCheckInErrorMessage(error: unknown): string {
   const code = (error.response.data as { code?: string } | undefined)?.code;
   switch (code) {
     case 'CHECK_IN_TOO_EARLY':
-      return 'O check-in só pode ser feito a partir da data de início da hospedagem.';
+      return 'Ainda não é a data de início da hospedagem. O check-in libera no dia da chegada do pet.';
     case 'RESERVATION_NOT_CONFIRMED':
-      return 'Esta hospedagem não está confirmada ou já teve check-in.';
+      return 'Esta hospedagem não está confirmada ou já teve check-in. Atualize a lista para conferir.';
     case 'NOT_FOUND':
-      return 'Hospedagem não encontrada.';
+      return 'Não encontramos esta hospedagem. Atualize a lista e tente de novo.';
     default:
-      return 'Não foi possível registrar o check-in. Tente de novo.';
+      return 'Não foi possível fazer o check-in agora. Tente de novo em instantes.';
   }
 }
 // [provisório] Textos aguardam o design. Os códigos vêm da tabela do README do back-end (#545).
@@ -222,15 +222,15 @@ export function hostCheckOutErrorMessage(error: unknown): string {
   const code = (error.response.data as { code?: string } | undefined)?.code;
   switch (code) {
     case 'RESERVATION_NOT_IN_PROGRESS':
-      return 'Esta hospedagem não está em andamento. Atualize a lista para conferir.';
+      return 'Esta hospedagem não está mais em andamento. Atualize a lista para conferir.';
     case 'APPROVED_PAYMENT_REQUIRED':
-      return 'A hospedagem ainda não tem pagamento aprovado.';
+      return 'Esta hospedagem ainda não tem pagamento aprovado, então não pode ser concluída.';
     case 'PLATFORM_FEE_UNAVAILABLE':
-      return 'Não foi possível calcular o valor desta hospedagem. Fale com o suporte.';
+      return 'Não conseguimos calcular o valor desta hospedagem. Fale com o suporte.';
     case 'NOT_FOUND':
-      return 'Hospedagem não encontrada.';
+      return 'Não encontramos esta hospedagem. Atualize a lista e tente de novo.';
     default:
-      return 'Não foi possível concluir o check-out. Tente de novo.';
+      return 'Não foi possível concluir o check-out agora. Tente de novo em instantes.';
   }
 }
 

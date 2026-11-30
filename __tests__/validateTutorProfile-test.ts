@@ -6,7 +6,7 @@ import {
 
 const VALID_VALUES: TutorProfileFormValues = {
   cpf: '529.982.247-25',
-  birthDate: '1990-05-10',
+  birthDate: '10/05/1990',
   phone: '(44) 99999-9999',
   emergencyName: 'Maria Souza',
   emergencyPhone: '(44) 98888-8888',
@@ -20,7 +20,7 @@ const VALID_VALUES: TutorProfileFormValues = {
 };
 
 describe('validação do perfil do Tutor', () => {
-  test('aceita os dados completos no formato do backend', () => {
+  test('aceita os dados completos com data no formato brasileiro', () => {
     const errors = validateTutorProfile(VALID_VALUES, new Date('2026-11-30T12:00:00Z'));
 
     expect(errors).toEqual({});
@@ -31,7 +31,7 @@ describe('validação do perfil do Tutor', () => {
     const errors = validateTutorProfile({
       ...VALID_VALUES,
       cpf: '111.111.111-11',
-      birthDate: '2015-02-30',
+      birthDate: '30/02/2015',
       phone: '123',
       emergencyName: '',
       emergencyPhone: '999',
@@ -52,7 +52,7 @@ describe('validação do perfil do Tutor', () => {
 
   test('exige idade mínima de 18 anos', () => {
     const errors = validateTutorProfile(
-      { ...VALID_VALUES, birthDate: '2010-05-10' },
+      { ...VALID_VALUES, birthDate: '10/05/2010' },
       new Date('2026-11-30T12:00:00Z'),
     );
 

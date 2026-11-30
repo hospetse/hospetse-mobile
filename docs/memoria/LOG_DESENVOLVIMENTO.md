@@ -523,7 +523,15 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Decisões:** DT-41.
 - **Limite:** o GET `/me` atual não devolve os campos completos do perfil; nesta primeira versão eles começam vazios e precisam ser preenchidos no completar perfil. A edição de perfis completos foi movida para a Sprint 10 pela PO. Nenhum backend foi alterado.
 - **Verificação:** `npx tsc --noEmit`, 27 suítes e 234 testes Jest e `npx expo export --platform web` com 1043 módulos passaram; `git diff --check` passou.
-- **Commits / PR:** PR !148 aberto para a `develop`; a descrição será atualizada para o novo escopo.## 2026-11-30: Registro da rotina diária no Mobile (#540)
+- **Commits / PR:** PR !148 aberto para a `develop`; a descrição será atualizada para o novo escopo.
+
+## 2026-11-30: Formato de data de nascimento no Mobile
+
+- **Branch:** `bugfix/datapicker`, criada da `develop` (`dd32940`).
+- **O que mudou:** os formulários do Tutor e do pet aceitam `DD/MM/AAAA` com barras automáticas e enviam `AAAA-MM-DD` à API. A edição de pet preenche o campo no formato brasileiro a partir da data salva.
+- **Colagem:** uma data completa colada em `AAAA-MM-DD` é convertida para exibição antes de aplicar a máscara, preservando dia, mês e ano.
+- **Verificação:** teste de edição do pet cobre a exibição da data salva, a rejeição de um dia inválido, o formato enviado e a colagem de uma data ISO. Falta validar a digitação no Expo Go.
+## 2026-11-30: Registro da rotina diária no Mobile (#540)
 - **Branch:** `feature/540-implementar-o-registro-da-rotina-diaria-no-mobile`, criada da `develop` (`dd32940`).
 - **Arquivos:** criados `src/app/rotina/[id].tsx` (tela), `src/components/RoutineRecordCard.tsx` (registro que abre ao tocar), `src/components/TimeField.tsx` (hora pelo seletor do sistema), `src/services/hostRoutine.ts`, `src/utils/validateRoutine.ts`, `src/utils/routineRecords.ts` e três testes; alterados `hostReservations.ts` (`medications` no `HostStay`), `HostStayCard.tsx` e `hospedagem-ativa.tsx` (só o botão "Registrar rotina", tela do Murilo, #546) e `sampleHostStays.ts` (segunda hospedagem, com medicação).
 - **Dependência:** `@react-native-community/datetimepicker` 9.2.1 (`npx expo install`, incluso no Expo Go; plugin no `app.json`).

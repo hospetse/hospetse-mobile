@@ -90,6 +90,7 @@ export default function HostStaysScreen() {
                 checkingOut={checkingOutId === stay.id}
                 key={stay.id}
                 onCheckOut={() => setStayToCheckOut(stay)}
+                onRoutine={() => router.push({ pathname: '/rotina/[id]', params: { id: stay.id } })}
                 stay={stay}
               />
             ))}

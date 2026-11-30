@@ -6,11 +6,13 @@ import { formatDate, fromIsoDate } from '../utils/calendar';
 import { formatCurrency } from '../utils/money';
 import { Button } from './Button';
 import { Icon } from './Icon';
+import { OutlineButton } from './OutlineButton';
 
 type HostStayCardProps = {
   stay: HostStay;
   checkingOut: boolean;
   onCheckOut: () => void;
+  onRoutine: () => void;
 };
 
 const SPECIES: Record<string, string> = { cat: 'Gato', dog: 'Cachorro' };
@@ -26,8 +28,8 @@ function petSubtitle(stay: HostStay): string {
   return details.filter(Boolean).join(' · ');
 }
 
-// Card de hospedagem em andamento (status checked_in), com a ação de check-out.
-export function HostStayCard({ stay, checkingOut, onCheckOut }: HostStayCardProps) {
+// Card de hospedagem em andamento (status checked_in), com a rotina do dia (#540) e o check-out.
+export function HostStayCard({ stay, checkingOut, onCheckOut, onRoutine }: HostStayCardProps) {
   return (
     <View style={styles.card}>
       <View style={styles.topRow}>
@@ -63,6 +65,7 @@ export function HostStayCard({ stay, checkingOut, onCheckOut }: HostStayCardProp
         <Text style={styles.label}>Valor total</Text>
         <Text style={styles.total}>{formatCurrency(stay.totalValue)}</Text>
       </View>
+      <OutlineButton onPress={onRoutine} title="Registrar rotina" />
       <Button loading={checkingOut} onPress={onCheckOut} title="Concluir check-out" />
     </View>
   );

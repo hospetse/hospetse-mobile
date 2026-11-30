@@ -69,6 +69,8 @@ export type HostStay = {
   endDate: string | null;
   totalValue: number;
   checkedInAt: string;
+  // Medicamentos informados na solicitação; quando preenchido, a rotina exige a medicação (#539)
+  medications: string | null;
   tutor: { name: string };
   pet: {
     name: string;

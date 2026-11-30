@@ -358,3 +358,10 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Decisão:** a rota `/notificacoes` consulta `GET /api/v1/me/notifications` com o usuário identificado pelo JWT. A tela exibe estados de carregamento, vazio e erro, ordena os itens por `createdAt` e mostra textos locais para cada tipo de evento.
 - **Navegação:** o papel da tela é recebido pela entrada do usuário (`tutor` na Home, Resultados e Perfil; `host` no painel do Anfitrião). Referências de `contract` levam à lista correspondente, referências de `conversation` levam ao chat com o `role` correto; no fluxo simulado do Tutor, o `hostId` é resolvido pela contratação antes de montar a rota. Referências de `provider_validation` levam ao Perfil do Tutor ou ao painel do Anfitrião. Notificações sem referência continuam visíveis, mas não são clicáveis.
 - **Limite:** a lista de contratações e o histórico do chat ainda usam as implementações provisórias das DT-34 e DT-37. A marcação como lida e o push ficam fora da Sprint 9. Nenhum backend foi alterado.
+
+### DT-41: Edição de perfil com dados completos e campos ausentes provisórios
+- **Data:** 2026-11-30 · **Task:** #293 · **Status:** Provisória
+- **Decisão:** `/perfil/editar` envia o objeto completo exigido por `PUT /api/v1/me/tutor-profile`, valida CPF, maioridade, telefone, contato de emergência e endereço localmente, trata erros por campo e recarrega o `GET /api/v1/me` depois do `204`.
+- **Campos:** nome e e-mail são somente leitura; telefone, contato de emergência e endereço são editáveis. CPF e data de nascimento seguem a regra da #290 e ficam protegidos quando já existem. Como o `GET /me` atual não retorna esses campos, a primeira versão inicia os valores ausentes vazios para permitir o preenchimento.
+- **Teclado:** a tela usa `KeyboardAvoidingView` e `ScrollView` com `keyboardShouldPersistTaps="handled"`, usando `padding` no iOS e `height` no Android.
+- **Limite:** a API ainda não fornece os valores já salvos de CPF, data de nascimento, telefone, endereço e contato de emergência no `GET /me`; os valores existentes não são pré-preenchidos nesta etapa. Nenhum backend foi alterado.

@@ -2,13 +2,13 @@
 
 Lista viva. Mova os itens entre as seções conforme o estado real, e apague da seção **Concluído** o que tiver mais de duas tasks (o histórico fica no `LOG_DESENVOLVIMENTO.md`).
 
-> Última atualização: 2026-11-29
+> Última atualização: 2026-11-30
 
 ## Próxima atividade recomendada
-1. **#556:** validar a lista de notificações no Expo Go e acompanhar a revisão do PR !136.
+1. **#293:** validar a edição de dados pessoais no Expo Go e, com autorização, fazer commit e PR.
 
 ## Em andamento
-- **#556:** PR !136 aberto para a `develop`; falta validação visual no Expo Go e revisão.
+- **#293:** fluxo implementado na branch `feature/293-implementar-a-edicao-de-dados-pessoais-no-mobile`; falta validação visual, commit e push.
 
 ## Pendente
 - **#556:** a contratação abre a tela provisória de Minhas contratações e o chat ainda usa o fluxo simulado; marcação como lida e push ficaram fora da Sprint 9.

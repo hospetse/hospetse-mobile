@@ -164,5 +164,4 @@ Telas que o código já indica e que ainda não existem: Reservas e Perfil (abas
 - A integração real depende da TSK-01 do backend HSP-PBI-067. Nenhum backend foi alterado.
 - A #293 está implementada localmente na branch `feature/293-implementar-a-edicao-de-dados-pessoais-no-mobile`, baseada no `develop` após o merge do PR !136 (`f0df472`). A rota `/perfil/editar` agora é o fluxo de completar perfil e só aparece para usuários incompletos. Ela envia o formulário completo para `PUT /api/v1/me/tutor-profile`, recarrega o `/me` após salvar e usa campos vazios para dados que o GET atual não retorna. A edição de perfis completos foi movida pela PO para a Sprint 10.
 - A validação da #293 passou: `npx tsc --noEmit`, 27 suítes e 234 testes Jest e `npx expo export --platform web` com 1043 módulos. Nenhum backend foi alterado.
-- O fluxo ainda precisa de validação visual no Expo Go, commit e PR.
-- Falta validar o fluxo visual no Expo Go e acompanhar a revisão do PR !136.
+- O PR !148 está aberto para a `develop`; falta validação visual no Expo Go e revisão.

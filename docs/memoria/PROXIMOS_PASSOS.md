@@ -9,7 +9,7 @@ Lista viva. Mova os itens entre as seções conforme o estado real, e apague da 
 
 ## Em andamento
 - **#546 (check-out):** PR 151 aberto para a `develop`, aguardando revisão. Tela `/hospedagem-ativa`, com simulação por padrão (DT-41). Falta o design dos erros e validar no Expo Go.
-- **#537 (check-in):** só depois do merge do PR 151, criar a branch a partir da `develop`.
+- **#537 (check-in):** implementado na branch `feature/537-...` (DT-42). Falta validar no Expo Go e abrir o PR. Falta também a tela do registro de rotina, que o critério pede depois do check-in.
 - **#556:** PR !136 aberto para a `develop`; falta validação visual no Expo Go e revisão.
 
 ## Pendente

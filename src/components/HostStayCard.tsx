@@ -4,12 +4,17 @@ import { theme } from '../constants/theme';
 import { HostStay } from '../services/hostReservations';
 import { formatDate, fromIsoDate } from '../utils/calendar';
 import { formatCurrency } from '../utils/money';
+import { formatStayAddress } from '../utils/hostStays';
 import { Button } from './Button';
 import { Icon } from './Icon';
 
 type HostStayCardProps = {
   stay: HostStay;
-  checkingOut: boolean;
+  // Há uma ação em andamento nesta hospedagem (envio em curso)
+  busy: boolean;
+  // A data de início já chegou, então o check-in pode ser feito
+  canCheckIn: boolean;
+  onCheckIn: () => void;
   onCheckOut: () => void;
 };
 
@@ -26,15 +31,19 @@ function petSubtitle(stay: HostStay): string {
   return details.filter(Boolean).join(' · ');
 }
 
-// Card de hospedagem em andamento (status checked_in), com a ação de check-out.
-export function HostStayCard({ stay, checkingOut, onCheckOut }: HostStayCardProps) {
+// Card de hospedagem confirmada (aguarda o check-in) ou em andamento (com check-out).
+// Os dados de contato do Tutor só aparecem depois do check-in, como manda o back-end.
+export function HostStayCard({ stay, busy, canCheckIn, onCheckIn, onCheckOut }: HostStayCardProps) {
+  const inProgress = stay.status === 'checked_in';
+  const address = formatStayAddress(stay.tutor.address);
+
   return (
     <View style={styles.card}>
       <View style={styles.topRow}>
         <View style={styles.stayIcon}>
           <Icon color={theme.colors.button} name="pets" size={theme.icon.medium} />
         </View>
-        <Text style={styles.status}>EM ANDAMENTO</Text>
+        <Text style={styles.status}>{inProgress ? 'EM ANDAMENTO' : 'CONFIRMADA'}</Text>
       </View>
       <View style={styles.personRow}>
         <View style={styles.detailText}>
@@ -49,6 +58,13 @@ export function HostStayCard({ stay, checkingOut, onCheckOut }: HostStayCardProp
           <Text style={styles.muted}>{petSubtitle(stay)}</Text>
         </View>
       </View>
+      {inProgress ? (
+        <View style={styles.contact}>
+          <Text style={styles.label}>Contato do Tutor</Text>
+          <Text style={styles.value}>{stay.tutor.phone ?? 'Telefone não informado'}</Text>
+          {address ? <Text style={styles.muted}>{address}</Text> : null}
+        </View>
+      ) : null}
       <View style={styles.dateRow}>
         <View style={styles.dateBlock}>
           <Text style={styles.label}>Check-in</Text>
@@ -63,7 +79,13 @@ export function HostStayCard({ stay, checkingOut, onCheckOut }: HostStayCardProp
         <Text style={styles.label}>Valor total</Text>
         <Text style={styles.total}>{formatCurrency(stay.totalValue)}</Text>
       </View>
-      <Button loading={checkingOut} onPress={onCheckOut} title="Concluir check-out" />
+      {inProgress ? (
+        <Button loading={busy} onPress={onCheckOut} title="Concluir check-out" />
+      ) : canCheckIn ? (
+        <Button loading={busy} onPress={onCheckIn} title="Fazer check-in" />
+      ) : (
+        <Text style={styles.muted}>Check-in liberado em {dateLabel(stay.startDate)}.</Text>
+      )}
     </View>
   );
 }
@@ -104,6 +126,12 @@ const styles = StyleSheet.create({
   },
   detailText: {
     flex: 1,
+  },
+  contact: {
+    backgroundColor: theme.colors.background,
+    borderRadius: theme.radius.badge,
+    gap: theme.spacing.tiny,
+    padding: theme.spacing.small,
   },
   label: {
     color: theme.colors.subtitle,

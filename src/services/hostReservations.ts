@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-import { SAMPLE_IN_PROGRESS_STAYS } from '../constants/sampleHostStays';
+import { SAMPLE_ACCEPTED_STAYS } from '../constants/sampleHostStays';
 import { backendApi } from './api';
 
 export type HostPendingReservation = {
@@ -62,20 +62,38 @@ export async function rejectHostReservation(id: string, reason: string): Promise
   return data;
 }
 
+export type HostStayAddress = {
+  street: string | null;
+  number: string | null;
+  complement: string | null;
+  neighborhood: string | null;
+  city: string | null;
+  state: string | null;
+  zipCode?: string | null;
+};
+
+// Hospedagem do Host: 'accepted' espera o check-in; 'checked_in' está em andamento (#537 e #546).
+// Telefone e endereço do Tutor só vêm depois do check-in.
 export type HostStay = {
   id: string;
-  status: 'checked_in';
+  status: 'accepted' | 'checked_in';
   startDate: string;
   endDate: string | null;
   totalValue: number;
-  checkedInAt: string;
-  tutor: { name: string };
+  checkedInAt: string | null;
+  tutor: { name: string; phone?: string | null; address?: HostStayAddress | null };
   pet: {
     name: string;
     species: string;
     size: string | null;
     breed: string | null;
   };
+};
+
+export type HostCheckIn = {
+  id: string;
+  status: 'checked_in';
+  checkedInAt: string;
 };
 
 export type HostCheckOut = {
@@ -85,16 +103,28 @@ export type HostCheckOut = {
 };
 
 // Dados de exemplo só com EXPO_PUBLIC_USE_SAMPLE_STAYS=true no .env.local (desenvolvimento).
-// Sem essa variável, o app usa a API real (GET ...?status=checked_in e PATCH ...check-out, #545).
+// Sem essa variável, o app usa a API real (#536 e #545).
 export const USE_SAMPLE_STAYS = process.env.EXPO_PUBLIC_USE_SAMPLE_STAYS === 'true';
 
-// Estado da simulação: o check-out tira a hospedagem da lista, como faria a API.
-let sampleStays: HostStay[] = [...SAMPLE_IN_PROGRESS_STAYS];
+// Estado da simulação: o check-in move a hospedagem para "em andamento" e o check-out a tira da lista.
+let sampleAccepted: HostStay[] = [...SAMPLE_ACCEPTED_STAYS];
+let sampleInProgress: HostStay[] = [];
+
+// Reservas confirmadas (status accepted) que aguardam o check-in.
+export async function listAcceptedHostStays(): Promise<HostStay[]> {
+  if (USE_SAMPLE_STAYS) {
+    return sampleAccepted;
+  }
+  const { data } = await backendApi.get<{ items: HostStay[] }>('/api/v1/me/host/reservations', {
+    params: { status: 'accepted', page: 1, pageSize: 50 },
+  });
+  return data.items;
+}
 
 // Hospedagens em andamento do Host (status checked_in).
 export async function listInProgressHostStays(): Promise<HostStay[]> {
   if (USE_SAMPLE_STAYS) {
-    return sampleStays;
+    return sampleInProgress;
   }
   const { data } = await backendApi.get<{ items: HostStay[] }>('/api/v1/me/host/reservations', {
     params: { status: 'checked_in', page: 1, pageSize: 50 },
@@ -102,10 +132,25 @@ export async function listInProgressHostStays(): Promise<HostStay[]> {
   return data.items;
 }
 
+// Registra a chegada do pet. Depois disso a hospedagem fica em andamento.
+export async function checkInHostStay(id: string): Promise<HostCheckIn> {
+  if (USE_SAMPLE_STAYS) {
+    const stay = sampleAccepted.find((item) => item.id === id);
+    const checkedInAt = new Date().toISOString();
+    if (stay) {
+      sampleAccepted = sampleAccepted.filter((item) => item.id !== id);
+      sampleInProgress = [...sampleInProgress, { ...stay, status: 'checked_in', checkedInAt }];
+    }
+    return { id, status: 'checked_in', checkedInAt };
+  }
+  const { data } = await backendApi.patch<HostCheckIn>(`/api/v1/reservations/${encodeURIComponent(id)}/check-in`);
+  return data;
+}
+
 // Conclui a hospedagem em andamento. Depois disso ela sai da lista de em andamento.
 export async function checkOutHostStay(id: string): Promise<HostCheckOut> {
   if (USE_SAMPLE_STAYS) {
-    sampleStays = sampleStays.filter((stay) => stay.id !== id);
+    sampleInProgress = sampleInProgress.filter((stay) => stay.id !== id);
     return { id, status: 'completed', checkedOutAt: new Date().toISOString() };
   }
   const { data } = await backendApi.patch<HostCheckOut>(
@@ -114,6 +159,23 @@ export async function checkOutHostStay(id: string): Promise<HostCheckOut> {
   return data;
 }
 
+// [provisório] Textos aguardam o design. Os códigos vêm do README do back-end (#536).
+export function hostCheckInErrorMessage(error: unknown): string {
+  if (!axios.isAxiosError(error) || !error.response) {
+    return 'Não foi possível conectar. Verifique sua internet e tente de novo.';
+  }
+  const code = (error.response.data as { code?: string } | undefined)?.code;
+  switch (code) {
+    case 'CHECK_IN_TOO_EARLY':
+      return 'O check-in só pode ser feito a partir da data de início da hospedagem.';
+    case 'RESERVATION_NOT_CONFIRMED':
+      return 'Esta hospedagem não está confirmada ou já teve check-in.';
+    case 'NOT_FOUND':
+      return 'Hospedagem não encontrada.';
+    default:
+      return 'Não foi possível registrar o check-in. Tente de novo.';
+  }
+}
 // [provisório] Textos aguardam o design. Os códigos vêm da tabela do README do back-end (#545).
 export function hostCheckOutErrorMessage(error: unknown): string {
   if (!axios.isAxiosError(error) || !error.response) {

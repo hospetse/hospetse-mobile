@@ -366,3 +366,8 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Tela:** o check-out fica em `/hospedagem-ativa`, ligada ao card "Hospedagem ativa" do painel do Anfitrião. A tela de Solicitações (`/reservas`) não mostra hospedagens em andamento.
 - **Testes:** `__tests__/host-check-out-service-test.ts` confere URL, método, parâmetro `status` e as respostas 409, 404 e falha de rede contra o `backendApi` mockado.
 - **Limite:** os textos de erro são provisórios, porque o design não foi entregue.
+
+### DT-42: Check-in do Host na tela de hospedagens ativas
+- **Data:** 2026-11-29 · **Task:** #537 · **Status:** Provisória
+- **Decisão:** a tela `/hospedagem-ativa` mostra duas listas: `Aguardando check-in` (`GET ...?status=accepted`) e `Em andamento` (`GET ...?status=checked_in`). O botão de check-in (`PATCH /api/v1/reservations/{id}/check-in`, #536) aparece só quando a data de início chegou (`canCheckInOn`, em `src/utils/hostStays.ts`). Telefone e endereço do Tutor aparecem só depois do check-in, porque o back-end só os envia nesse caso.
+- **Limite:** o registro de rotina (liberado depois do check-in pelo critério da task) ainda não tem tela. Os textos de erro do check-in são provisórios, até o design.

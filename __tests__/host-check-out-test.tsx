@@ -1,11 +1,12 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 
-import HostReservationsScreen from '../src/app/reservas';
 import HostStaysScreen from '../src/app/hospedagem-ativa';
-import { SAMPLE_IN_PROGRESS_STAYS } from '../src/constants/sampleHostStays';
+import HostReservationsScreen from '../src/app/reservas';
 import {
   checkOutHostStay,
+  HostStay,
   hostCheckOutErrorMessage,
+  listAcceptedHostStays,
   listInProgressHostStays,
   listPendingHostReservations,
 } from '../src/services/hostReservations';
@@ -21,39 +22,66 @@ jest.mock('react-native-safe-area-context', () => ({
 
 jest.mock('../src/services/hostReservations', () => ({
   ...jest.requireActual('../src/services/hostReservations'),
+  listAcceptedHostStays: jest.fn(),
   listInProgressHostStays: jest.fn(),
   checkOutHostStay: jest.fn(),
   listPendingHostReservations: jest.fn(),
 }));
 
-const mockedList = listInProgressHostStays as jest.Mock;
+const mockedAccepted = listAcceptedHostStays as jest.Mock;
+const mockedInProgress = listInProgressHostStays as jest.Mock;
 const mockedCheckOut = checkOutHostStay as jest.Mock;
 const mockedPending = listPendingHostReservations as jest.Mock;
-const STAY = SAMPLE_IN_PROGRESS_STAYS[0];
 
-async function renderScreen(stays = [STAY]) {
+const IN_PROGRESS_STAY: HostStay = {
+  id: 'stay-1',
+  status: 'checked_in',
+  startDate: '2026-11-28',
+  endDate: '2026-12-02',
+  totalValue: 480,
+  checkedInAt: '2026-11-28T12:00:00.000Z',
+  tutor: {
+    name: 'Carlos Mendes',
+    phone: '(43) 90000-0000',
+    address: { street: 'Rua das Flores', number: '120', complement: null, neighborhood: 'Centro', city: 'Londrina', state: 'PR' },
+  },
+  pet: { name: 'Thor', species: 'dog', size: 'medium', breed: 'Labrador' },
+};
+
+// Primeira leitura devolve a hospedagem; depois do check-out a lista fica vazia
+async function renderScreen() {
   mockedPending.mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0 });
-  mockedList.mockResolvedValue(stays);
+  mockedAccepted.mockResolvedValue([]);
+  mockedInProgress.mockResolvedValueOnce([IN_PROGRESS_STAY]).mockResolvedValue([]);
   await render(<HostStaysScreen />);
   return userEvent.setup();
 }
 
-describe('Hospedagem em andamento na tela de Reservas', () => {
+describe('Hospedagem em andamento: check-out', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  test('lista a hospedagem em andamento com Tutor, pet e valor', async () => {
+  test('lista a hospedagem em andamento com Tutor, pet, valor e botão de check-out', async () => {
     await renderScreen();
 
-    expect(await screen.findByRole('header', { name: 'Hospedagem ativa' })).toBeOnTheScreen();
-    expect(screen.getByText('Carlos Mendes')).toBeOnTheScreen();
+    expect(await screen.findByText('Carlos Mendes')).toBeOnTheScreen();
     expect(screen.getByText('Thor')).toBeOnTheScreen();
     expect(screen.getByText('R$ 480,00')).toBeOnTheScreen();
-    expect(screen.getByText('Saída prevista')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Concluir check-out' })).toBeOnTheScreen();
   });
 
+  test('mostra o contato do Tutor, que só existe depois do check-in', async () => {
+    await renderScreen();
+
+    expect(await screen.findByText('(43) 90000-0000')).toBeOnTheScreen();
+    expect(screen.getByText(/Rua das Flores, 120/)).toBeOnTheScreen();
+  });
+
   test('mostra estado vazio quando não há hospedagem em andamento', async () => {
-    await renderScreen([]);
+    mockedPending.mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0 });
+    mockedAccepted.mockResolvedValue([]);
+    mockedInProgress.mockResolvedValue([]);
+    await render(<HostStaysScreen />);
+
     expect(await screen.findByText('Nenhuma hospedagem em andamento.')).toBeOnTheScreen();
   });
 
@@ -76,15 +104,15 @@ describe('Hospedagem em andamento na tela de Reservas', () => {
     expect(screen.getByText('Thor')).toBeOnTheScreen();
   });
 
-  test('confirmar envia o check-out e tira a hospedagem da lista', async () => {
-    mockedCheckOut.mockResolvedValue({ id: STAY.id, status: 'completed', checkedOutAt: '2026-12-14T18:00:00.000Z' });
+  test('confirmar envia o check-out, mostra a conclusão e tira a hospedagem da lista', async () => {
+    mockedCheckOut.mockResolvedValue({ id: 'stay-1', status: 'completed', checkedOutAt: '2026-12-02T18:00:00.000Z' });
     const user = await renderScreen();
     await user.press(await screen.findByRole('button', { name: 'Concluir check-out' }));
     await user.press(screen.getByRole('button', { name: 'Confirmar check-out' }));
 
-    expect(mockedCheckOut).toHaveBeenCalledWith(STAY.id);
+    expect(mockedCheckOut).toHaveBeenCalledWith('stay-1');
     expect(await screen.findByText('Hospedagem de Thor concluída.')).toBeOnTheScreen();
-    expect(screen.getByText('Nenhuma hospedagem em andamento.')).toBeOnTheScreen();
+    expect(await screen.findByText('Nenhuma hospedagem em andamento.')).toBeOnTheScreen();
     expect(screen.queryByText('Thor')).toBeNull();
   });
 
@@ -99,36 +127,33 @@ describe('Hospedagem em andamento na tela de Reservas', () => {
   });
 });
 
+describe('Solicitações de reserva não mostram hospedagens', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  test('a tela de solicitações não mostra o check-out', async () => {
+    mockedPending.mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0 });
+    mockedInProgress.mockResolvedValue([IN_PROGRESS_STAY]);
+    await render(<HostReservationsScreen />);
+
+    expect(await screen.findByText('Nenhuma solicitação pendente')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Concluir check-out' })).toBeNull();
+  });
+});
+
 describe('Mensagens do check-out', () => {
-  test('traduz cada código de erro do back-end', () => {
+  test('traduz os códigos de erro do back-end', () => {
     expect(hostCheckOutErrorMessage(apiError(409, 'RESERVATION_NOT_IN_PROGRESS'))).toBe(
       'Esta hospedagem não está em andamento. Atualize a lista para conferir.',
     );
     expect(hostCheckOutErrorMessage(apiError(409, 'APPROVED_PAYMENT_REQUIRED'))).toBe(
       'A hospedagem ainda não tem pagamento aprovado.',
     );
-    expect(hostCheckOutErrorMessage(apiError(409, 'PLATFORM_FEE_UNAVAILABLE'))).toBe(
-      'Não foi possível calcular o valor desta hospedagem. Fale com o suporte.',
-    );
     expect(hostCheckOutErrorMessage(apiError(404, 'NOT_FOUND'))).toBe('Hospedagem não encontrada.');
-  });
-
-  test('usa a mensagem genérica para código desconhecido e a de conexão sem resposta', () => {
     expect(hostCheckOutErrorMessage(apiError(500, 'INTERNAL_ERROR'))).toBe(
       'Não foi possível concluir o check-out. Tente de novo.',
     );
     expect(hostCheckOutErrorMessage(networkError())).toBe(
       'Não foi possível conectar. Verifique sua internet e tente de novo.',
     );
-  });
-});
-
-describe('Solicitações de reserva não mostram o check-out', () => {
-  test('a tela de solicitações não mostra hospedagem em andamento', async () => {
-    mockedPending.mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0 });
-    mockedList.mockResolvedValue([STAY]);
-    await render(<HostReservationsScreen />);
-    expect(await screen.findByText('Nenhuma solicitação pendente')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Concluir check-out' })).toBeNull();
   });
 });

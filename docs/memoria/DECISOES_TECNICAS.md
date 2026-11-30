@@ -360,9 +360,9 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Limite:** a lista de contratações e o histórico do chat ainda usam as implementações provisórias das DT-34 e DT-37. A marcação como lida e o push ficam fora da Sprint 9. Nenhum backend foi alterado.
 
 
-### DT-41: Check-out do Host com simulação por padrão
+### DT-41: Check-out do Host pela API real, com simulação só em desenvolvimento
 - **Data:** 2026-11-29 · **Task:** #546 · **Status:** Provisória
-- **Decisão:** a lista de hospedagens em andamento e o check-out ficam em `src/services/hostReservations.ts`, atrás da constante `USE_SAMPLE_STAYS` (true por padrão). Com `false`, o serviço chama `GET /api/v1/me/host/reservations?status=checked_in` e `PATCH /api/v1/reservations/{id}/check-out` (#545).
-- **Motivo:** o back-end da #545 já está no `develop`, mas a tela de check-in do app ainda não existe. Sem uma hospedagem em andamento real, a simulação permite testar o fluxo.
+- **Decisão:** o check-out usa a API real por padrão: `GET /api/v1/me/host/reservations?status=checked_in` para listar e `PATCH /api/v1/reservations/{id}/check-out` para concluir (#545). Os dados de exemplo só entram com `EXPO_PUBLIC_USE_SAMPLE_STAYS=true` no `.env.local` (documentado no `.env.example`). A lógica fica em `src/services/hostReservations.ts`, e a constante `USE_SAMPLE_STAYS` lê essa variável.
 - **Tela:** o check-out fica em `/hospedagem-ativa`, ligada ao card "Hospedagem ativa" do painel do Anfitrião. A tela de Solicitações (`/reservas`) não mostra hospedagens em andamento.
-- **Consequência:** trocar a constante é a única mudança para usar a API. Os textos de erro são provisórios até o design.
+- **Testes:** `__tests__/host-check-out-service-test.ts` confere URL, método, parâmetro `status` e as respostas 409, 404 e falha de rede contra o `backendApi` mockado.
+- **Limite:** os textos de erro são provisórios, porque o design não foi entregue.

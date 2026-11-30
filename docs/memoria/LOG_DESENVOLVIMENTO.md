@@ -510,6 +510,6 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Arquivos:** criados `src/app/hospedagem-ativa.tsx` (lista e check-out), `src/components/HostStayCard.tsx`, `src/components/ConfirmModal.tsx`, `src/constants/sampleHostStays.ts` e `__tests__/host-check-out-test.tsx`; alterados `src/services/hostReservations.ts`, `src/app/anfitriao.tsx` (card "Hospedagem ativa" leva à nova tela e perdeu subtítulo e selo), `src/components/ProfileMenuItem.tsx` (subtítulo opcional) e `src/app/perfil.tsx` (atalho temporário).
 - **O que mudou:** a tela `/hospedagem-ativa` lista as hospedagens `checked_in`, pede confirmação por modal, tira a hospedagem da lista depois do check-out e mostra o erro do back-end em `ErrorModal`. A tela de Solicitações (`/reservas`) voltou a mostrar só as solicitações pendentes.
 - **Decisões:** DT-41.
-- **Limite:** os textos de erro são provisórios, porque o design não foi entregue. Os dados vêm da simulação por padrão. O atalho do Perfil só aparece em `__DEV__`. Nenhum backend foi alterado.
-- **Verificação:** `npx tsc --noEmit` passou; a suíte Jest completa passou com 27 suítes e 240 testes. A validação no Expo Go e no navegador ainda não foi feita pelo time.
+- **Limite:** os textos de erro são provisórios, porque o design não foi entregue. A API real é o padrão. Dados de exemplo só com `EXPO_PUBLIC_USE_SAMPLE_STAYS=true`. O atalho do Perfil só aparece em `__DEV__`. Nenhum backend foi alterado.
+- **Verificação:** `npx tsc --noEmit` passou; a suíte Jest completa passou com 28 suítes e 246 testes. A validação no Expo Go e no navegador ainda não foi feita pelo time.
 - **Commits / PR:** nenhum commit ainda.

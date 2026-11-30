@@ -84,9 +84,9 @@ export type HostCheckOut = {
   checkedOutAt: string;
 };
 
-// [provisório] true: a lista e o check-out usam os dados de exemplo.
-// false: usa a API real, que já existe no back-end (#545). Trocar só esta constante.
-export const USE_SAMPLE_STAYS = true;
+// Dados de exemplo só com EXPO_PUBLIC_USE_SAMPLE_STAYS=true no .env.local (desenvolvimento).
+// Sem essa variável, o app usa a API real (GET ...?status=checked_in e PATCH ...check-out, #545).
+export const USE_SAMPLE_STAYS = process.env.EXPO_PUBLIC_USE_SAMPLE_STAYS === 'true';
 
 // Estado da simulação: o check-out tira a hospedagem da lista, como faria a API.
 let sampleStays: HostStay[] = [...SAMPLE_IN_PROGRESS_STAYS];

@@ -1,7 +1,7 @@
 # Contexto do projeto: Hospetse Mobile
 
 > Resumo principal para retomar o trabalho. Mantenha curto e fiel ao código.
-> Última atualização: 2026-11-29. A Task 556 está implementada localmente na branch `feature/556-implementar-a-lista-de-notificacoes-no-mobile`, baseada na versão mais recente da implementação Mobile (#531).
+> Última atualização: 2026-11-30. A Task 293 está implementada localmente na branch `feature/293-implementar-a-edicao-de-dados-pessoais-no-mobile`, baseada no `develop` após o merge do PR !136 (`f0df472`). A task foi ajustada pela PO para completar perfil; edição de perfis completos ficou para a Sprint 10.
 >
 > Os repositórios `hospetse-backend` e `hospetse-auth-service` estão clonados em `HOSPETSE/`, ao lado deste. Use-os para ler as rotas reais (rodar `git pull` antes). Não edite sem pedido.
 
@@ -40,8 +40,8 @@ App mobile do Hospetse para tutores encontrarem e contratarem cuidadores de pets
 | `src/constants/sampleData.ts` | Usuário de exemplo e fallback de pets somente para a prévia de desenvolvimento do chat. |
 | `src/constants/sampleChat.ts`, `addOns.ts` | Conversa de exemplo do chat e serviços adicionais da reserva (provisórios). |
 | `src/context/SignupContext.tsx`, `SessionContext.tsx`, `PetsContext.tsx` | Dados do cadastro, perfil atual e lista de pets do Tutor, somente em memória. O `SessionContext` tem o `logout()` local (DT-25), e o `PetsContext` carrega e atualiza pets pela API (DT-29). |
-| `src/services/` | `api.ts` (`authApi`, `backendApi` com token e renovação, `SessionExpiredError`), `auth.ts` (`requestPin`, `register`, `login`, `getErrorStatus`, `isRequestError`), `token-storage.ts` (SecureStore nativo), `token-storage.web.ts` (tokens em memória), `users.ts` (`GET /api/v1/me`), `pets.ts` (`GET` e `POST /api/v1/me/pets`), `notifications.ts` (`GET /api/v1/me/notifications`), `hostReservations.ts` (fila de solicitações do Host) e os serviços de Hosts e reservas do Tutor. `serviceRequests.ts` mantém o contrato simulado da #565 até a API existir; `tutorConversations.ts` mantém o histórico simulado vinculado à contratação para a #549; `tutorPayments.ts` mantém a tokenização e o pagamento de sandbox da #531. |
-| `src/utils/` | Funções sem visual (`formatPhone`, `isStrongPassword`, `requestPinErrorMessage`, `validateSignup`, `validateLogin`, `validateReservation`, `calendar`, `chat`, `money` e `searchParams`, que converte a busca em parâmetros da rota). |
+| `src/services/` | `api.ts` (`authApi`, `backendApi` com token e renovação, `SessionExpiredError`), `auth.ts` (`requestPin`, `register`, `login`, `getErrorStatus`, `isRequestError`), `token-storage.ts` (SecureStore nativo), `token-storage.web.ts` (tokens em memória), `users.ts` (`GET /api/v1/me`), `pets.ts` (`GET` e `POST /api/v1/me/pets`), `notifications.ts` (`GET /api/v1/me/notifications`), `tutorProfile.ts` (`PUT /api/v1/me/tutor-profile`), `hostReservations.ts` (fila de solicitações do Host) e os serviços de Hosts e reservas do Tutor. `serviceRequests.ts` mantém o contrato simulado da #565 até a API existir; `tutorConversations.ts` mantém o histórico simulado vinculado à contratação para a #549; `tutorPayments.ts` mantém a tokenização e o pagamento de sandbox da #531. |
+| `src/utils/` | Funções sem visual (`formatPhone`, `formatZipCode`, `isStrongPassword`, `requestPinErrorMessage`, `validateSignup`, `validateLogin`, `validateTutorProfile`, `validateReservation`, `calendar`, `chat`, `money` e `searchParams`, que converte a busca em parâmetros da rota). |
 | `__tests__/`, `test-utils/` | Testes Jest e utilitários de teste (erros HTTP falsos, espião do console). |
 | `.kiro/steering/` | Regras do Kiro: arquitetura e código (`hospetse-architecture.md`), git (`git-workflow.md`), memória (`memoria-projeto.md`) e retomada (`retomar-contexto.md`, manual). |
 | `AGENTS.md` | Regras do Expo e a seção "Project memory", que inclui o `memoria-projeto.md`. É o único arquivo de regras que o Kiro carrega quando o workspace é aberto na pasta `HOSPETSE`. |
@@ -68,6 +68,7 @@ App mobile do Hospetse para tutores encontrarem e contratarem cuidadores de pets
 | `/pagamento/[id]` | `pagamento/[id].tsx` | **#531.** Tela de pagamento simulada com resumo da contratação, cartão tokenizado em sandbox, validação, aprovação, recusa, nova tentativa e comprovante. A contratação muda para confirmada apenas no mock. |
 | `/acompanhamento/[id]` | `acompanhamento/[id].tsx` | **#543.** Timeline provisória do serviço, com Host, pet, período, status atual e atualização periódica simulada. A integração real depende da API do backend. |
 | `/notificacoes` | `notificacoes.tsx` | **#556.** Lista as notificações do usuário autenticado, em ordem da mais recente para a mais antiga, com estados de carregamento, vazio e erro e acesso ao conteúdo relacionado. |
+| `/perfil/editar` | `perfil/editar.tsx` | **#293.** Formulário para completar o perfil do Tutor; aparece somente para perfis incompletos. Nome e e-mail são somente leitura. CPF, data de nascimento, telefone, contato de emergência e endereço são preenchidos antes do `PUT`. |
 A busca (#477) é um modal por cima da Home ou dos resultados, não uma rota. Os filtros também são um modal (`FiltersModal`), aberto pelos resultados.
 
 Telas que o código já indica e que ainda não existem: Reservas e Perfil (abas da Home e "Ver minhas reservas") e conclusão do perfil do Tutor (ADR-011; a rota `PUT /api/v1/me/tutor-profile` existe no back-end). Para a lista completa, consulte o Figma e a Wiki (Desenvolvimento > Front-end > Fluxo de Telas).
@@ -147,7 +148,7 @@ Telas que o código já indica e que ainda não existem: Reservas e Perfil (abas
 - Commit, push, PR e merge só com autorização da desenvolvedora.
 - Bibliotecas com código nativo fora do Expo Go exigem development build: evite.
 
-## Último estado conhecido (2026-11-29)
+## Último estado conhecido (2026-11-30)
 
 - O PR 106 restaurou o cadastro de Host no `develop` no commit `89702bd`, após o revert do PR 105.
 - A Task 565 está implementada localmente na branch `feature/565-implementar-a-solicitacao-de-visita-ou-passeio-no-mobile`; ainda não foi commitada nem enviada.
@@ -161,4 +162,6 @@ Telas que o código já indica e que ainda não existem: Reservas e Perfil (abas
 - A validação da #556 passou: `npx tsc --noEmit`, 26 suítes e 231 testes Jest e `npx expo export --platform web` com 1039 módulos. Nenhum backend foi alterado.
 - A integração do destino de contratação ainda usa a tela provisória de Minhas contratações (#534), o chat ainda é simulado (#549/#552), e marcação como lida e push ficaram fora da task.
 - A integração real depende da TSK-01 do backend HSP-PBI-067. Nenhum backend foi alterado.
-- Falta validar o fluxo visual no Expo Go e acompanhar a revisão do PR !136.
+- A #293 está implementada localmente na branch `feature/293-implementar-a-edicao-de-dados-pessoais-no-mobile`, baseada no `develop` após o merge do PR !136 (`f0df472`). A rota `/perfil/editar` agora é o fluxo de completar perfil e só aparece para usuários incompletos. Ela envia o formulário completo para `PUT /api/v1/me/tutor-profile`, recarrega o `/me` após salvar e usa campos vazios para dados que o GET atual não retorna. A edição de perfis completos foi movida pela PO para a Sprint 10.
+- A validação da #293 passou: `npx tsc --noEmit`, 27 suítes e 234 testes Jest e `npx expo export --platform web` com 1043 módulos. Nenhum backend foi alterado.
+- O PR !148 está aberto para a `develop`; falta validação visual no Expo Go e revisão.

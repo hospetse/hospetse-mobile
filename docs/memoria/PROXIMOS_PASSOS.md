@@ -2,13 +2,14 @@
 
 Lista viva. Mova os itens entre as seções conforme o estado real, e apague da seção **Concluído** o que tiver mais de duas tasks (o histórico fica no `LOG_DESENVOLVIMENTO.md`).
 
-> Última atualização: 2026-11-29
+> Última atualização: 2026-11-30
 
 ## Próxima atividade recomendada
-1. **#556:** validar a lista de notificações no Expo Go e acompanhar a revisão do PR !136.
+1. **#293:** validar o completar perfil no Expo Go e acompanhar a revisão do PR !148.
 
 ## Em andamento
-- **#546 (check-out):** PR 151 aberto para a `develop`, aguardando revisão. Tela `/hospedagem-ativa`, com simulação por padrão (DT-41). Falta o design dos erros e validar no Expo Go.
+- **#293:** PR !148 atualizado para completar perfil; falta validação visual no Expo Go e revisão.
+- **#546 (check-out):** PR 151 aberto para a `develop`, aguardando revisão final. A API real é o padrão; dados de exemplo só com `EXPO_PUBLIC_USE_SAMPLE_STAYS=true`.
 - **#537 (check-in):** só depois do merge do PR 151, criar a branch a partir da `develop`.
 - **#556:** PR !136 aberto para a `develop`; falta validação visual no Expo Go e revisão.
 

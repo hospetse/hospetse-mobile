@@ -360,9 +360,16 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Limite:** a lista de contratações e o histórico do chat ainda usam as implementações provisórias das DT-34 e DT-37. A marcação como lida e o push ficam fora da Sprint 9. Nenhum backend foi alterado.
 
 
-### DT-41: Check-out do Host pela API real, com simulação só em desenvolvimento
+### DT-42: Check-out do Host pela API real, com simulação só em desenvolvimento
 - **Data:** 2026-11-29 · **Task:** #546 · **Status:** Provisória
 - **Decisão:** o check-out usa a API real por padrão: `GET /api/v1/me/host/reservations?status=checked_in` para listar e `PATCH /api/v1/reservations/{id}/check-out` para concluir (#545). Os dados de exemplo só entram com `EXPO_PUBLIC_USE_SAMPLE_STAYS=true` no `.env.local` (documentado no `.env.example`). A lógica fica em `src/services/hostReservations.ts`, e a constante `USE_SAMPLE_STAYS` lê essa variável.
 - **Tela:** o check-out fica em `/hospedagem-ativa`, ligada ao card "Hospedagem ativa" do painel do Anfitrião. A tela de Solicitações (`/reservas`) não mostra hospedagens em andamento.
 - **Testes:** `__tests__/host-check-out-service-test.ts` confere URL, método, parâmetro `status` e as respostas 409, 404 e falha de rede contra o `backendApi` mockado.
 - **Limite:** os textos de erro são provisórios, porque o design não foi entregue.
+
+### DT-41: Completar perfil com os campos ausentes provisórios
+- **Data:** 2026-11-30 · **Task:** #293 · **Status:** Provisória
+- **Decisão:** `/perfil/editar` é o fluxo de completar perfil e só aparece para usuários com `profile.status === 'incomplete'`. O formulário envia o objeto completo exigido por `PUT /api/v1/me/tutor-profile`, valida CPF, maioridade, telefone, contato de emergência e endereço localmente, trata erros por campo e recarrega o `GET /api/v1/me` depois do `204`.
+- **Campos:** nome e e-mail são somente leitura; CPF, data de nascimento, telefone, contato de emergência e endereço são preenchidos no completar perfil. Perfis completos não veem a entrada de edição; a edição fica para a Sprint 10 junto da rota de leitura detalhada.
+- **Teclado:** a tela usa `KeyboardAvoidingView` e `ScrollView` com `keyboardShouldPersistTaps="handled"`, usando `padding` no iOS e `height` no Android.
+- **Limite:** o `GET /me` atual não devolve os campos completos do perfil; por isso o completar perfil começa com os campos ausentes vazios. A edição parcial de perfis completos depende de uma rota de leitura futura. Nenhum backend foi alterado.

@@ -26,6 +26,7 @@ export default function PetsScreen() {
   const { pets, loading, error, refresh, removePet } = usePets();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<unknown | null>(null);
+  const profileIncomplete = axios.isAxiosError(error) && error.response?.status === 403;
 
   function confirmDelete(petId: string, petName: string) {
     Alert.alert('Excluir pet?', `O cadastro de ${petName} será removido da sua lista.`, [
@@ -101,9 +102,15 @@ export default function PetsScreen() {
       </ScrollView>
 
       <ErrorModal
-        buttonTitle="Tentar novamente"
+        buttonTitle={profileIncomplete ? 'Voltar para o perfil' : 'Tentar novamente'}
         message={error ? listErrorMessage(error) : ''}
-        onClose={() => void refresh().catch(() => {})}
+        onClose={() => {
+          if (profileIncomplete) {
+            router.dismissTo('/perfil');
+            return;
+          }
+          void refresh().catch(() => {});
+        }}
         title="Não foi possível carregar"
         visible={Boolean(error) && !loading}
       />

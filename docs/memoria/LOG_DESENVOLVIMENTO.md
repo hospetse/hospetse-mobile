@@ -524,3 +524,14 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Limite:** o GET `/me` atual não devolve os campos completos do perfil; nesta primeira versão eles começam vazios e precisam ser preenchidos no completar perfil. A edição de perfis completos foi movida para a Sprint 10 pela PO. Nenhum backend foi alterado.
 - **Verificação:** `npx tsc --noEmit`, 27 suítes e 234 testes Jest e `npx expo export --platform web` com 1043 módulos passaram; `git diff --check` passou.
 - **Commits / PR:** PR !148 aberto para a `develop`; a descrição será atualizada para o novo escopo.
+
+## 2026-11-30: Correção do loop de pets com perfil incompleto (Bug #605)
+- **Objetivo:** impedir que o Tutor repita a tentativa de carregar ou cadastrar pets quando o perfil está incompleto e orientar o preenchimento do perfil.
+- **Branch:** `fix/605-cadastrar-pet-fica-em-loop-quando-o-perfil-do-tutor-esta-incompleto`, renomeada localmente a partir da branch da #293.
+- **Arquivos:** alterados `src/app/pets.tsx`, `src/app/pets/cadastro.tsx` e `src/app/perfil.tsx`; criado `__tests__/pets-profile-test.tsx`.
+- **O que mudou:** erros 403 na lista e no cadastro de pets agora mostram "Voltar para o perfil" e usam `router.dismissTo('/perfil')`; "Completar perfil" passou para o primeiro card da seção de conta.
+- **Decisões:** DT-43.
+- **Verificação:** `npx tsc --noEmit`, `npm test -- --runInBand` (30 suítes, 252 testes), `npx expo export --platform web` e `git diff --check` passaram. `npx expo lint` não rodou porque o projeto não possui configuração de ESLint e a instalação foi recusada.
+- **Problemas e soluções:** o botão "Tentar novamente" repetia a chamada 403 e mantinha o Tutor no fluxo; o erro agora oferece retorno direto ao Perfil.
+- **Ficou pendente:** validar visualmente no Expo Go e vincular o trabalho ao Bug #605 no PR ou commit.
+- **Commits / PR:** nenhuma alteração foi commitada ou enviada.

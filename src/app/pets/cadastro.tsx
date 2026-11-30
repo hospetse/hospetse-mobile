@@ -148,6 +148,8 @@ export default function PetRegistrationScreen() {
     }
   }
 
+  const isProfileIncompleteError = axios.isAxiosError(serverError) && serverError.response?.status === 403;
+
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <ScrollView
@@ -308,8 +310,15 @@ export default function PetRegistrationScreen() {
       </ScrollView>
 
       <ErrorModal
+        buttonTitle={isProfileIncompleteError ? 'Voltar para o perfil' : undefined}
         message={serverError ? errorMessage(serverError) : ''}
-        onClose={() => setServerError(null)}
+        onClose={() => {
+          if (isProfileIncompleteError) {
+            router.dismissTo('/perfil');
+            return;
+          }
+          setServerError(null);
+        }}
         title="Não foi possível cadastrar"
         visible={serverError !== null}
       />

@@ -373,3 +373,9 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Campos:** nome e e-mail são somente leitura; CPF, data de nascimento, telefone, contato de emergência e endereço são preenchidos no completar perfil. Perfis completos não veem a entrada de edição; a edição fica para a Sprint 10 junto da rota de leitura detalhada.
 - **Teclado:** a tela usa `KeyboardAvoidingView` e `ScrollView` com `keyboardShouldPersistTaps="handled"`, usando `padding` no iOS e `height` no Android.
 - **Limite:** o `GET /me` atual não devolve os campos completos do perfil; por isso o completar perfil começa com os campos ausentes vazios. A edição parcial de perfis completos depende de uma rota de leitura futura. Nenhum backend foi alterado.
+
+### DT-43: Erro de pets com perfil incompleto volta ao Perfil
+- **Data:** 2026-11-30 · **Task:** Bug #605 · **Status:** Aceita
+- **Decisão:** respostas 403 ao carregar a lista ou cadastrar um pet quando o perfil do Tutor está incompleto exibem somente o botão "Voltar para o perfil", que usa `router.dismissTo('/perfil')`. O item "Completar perfil" aparece como o primeiro card da seção de conta.
+- **Motivo:** tentar novamente repete a chamada bloqueada e prendia o Tutor em um loop entre a tela de pets e o erro.
+- **Limite:** o ID do bug deve ser associado quando o item for criado. Nenhum backend foi alterado.

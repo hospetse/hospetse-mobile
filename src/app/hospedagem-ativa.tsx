@@ -25,6 +25,7 @@ export default function HostStaysScreen() {
   const [checkingOutId, setCheckingOutId] = useState<string | null>(null);
   const [stayToCheckOut, setStayToCheckOut] = useState<HostStay | null>(null);
   const [checkOutError, setCheckOutError] = useState('');
+  const [checkedOutMessage, setCheckedOutMessage] = useState('');
 
   const loadStays = useCallback(() => {
     setLoadError('');
@@ -38,13 +39,15 @@ export default function HostStaysScreen() {
     loadStays();
   }, [loadStays]);
 
-  async function runCheckOut(id: string) {
+  async function runCheckOut(stay: HostStay) {
     setStayToCheckOut(null);
-    setCheckingOutId(id);
+    setCheckedOutMessage('');
+    setCheckingOutId(stay.id);
     try {
-      await checkOutHostStay(id);
-      // Depois do check-out a hospedagem sai da lista de em andamento
-      setStays((current) => (current ?? []).filter((stay) => stay.id !== id));
+      await checkOutHostStay(stay.id);
+      // Depois do check-out a hospedagem sai da lista de em andamento e a tela confirma a conclusão
+      setStays((current) => (current ?? []).filter((item) => item.id !== stay.id));
+      setCheckedOutMessage(`Hospedagem de ${stay.pet.name} concluída.`);
     } catch (requestError) {
       setCheckOutError(hostCheckOutErrorMessage(requestError));
     } finally {
@@ -71,6 +74,11 @@ export default function HostStaysScreen() {
         <Text accessibilityRole="header" style={styles.title}>
           Hospedagem ativa
         </Text>
+        {checkedOutMessage ? (
+          <View accessibilityRole="alert" style={styles.success}>
+            <Text style={styles.successText}>{checkedOutMessage}</Text>
+          </View>
+        ) : null}
         {loadError ? (
           <Text style={styles.messageText}>{loadError}</Text>
         ) : stays === null ? null : stays.length === 0 ? (
@@ -98,7 +106,7 @@ export default function HostStaysScreen() {
         onCancel={() => setStayToCheckOut(null)}
         onConfirm={() => {
           if (stayToCheckOut) {
-            runCheckOut(stayToCheckOut.id);
+            runCheckOut(stayToCheckOut);
           }
         }}
         title="Concluir check-out?"
@@ -138,5 +146,15 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.regular,
     fontSize: theme.typography.body,
     textAlign: 'center',
+  },
+  success: {
+    backgroundColor: theme.colors.greenTint,
+    borderRadius: theme.radius.badge,
+    padding: theme.spacing.medium,
+  },
+  successText: {
+    color: theme.colors.green,
+    fontFamily: theme.fonts.semiBold,
+    fontSize: theme.typography.body,
   },
 });

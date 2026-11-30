@@ -83,7 +83,8 @@ describe('Hospedagem em andamento na tela de Reservas', () => {
     await user.press(screen.getByRole('button', { name: 'Confirmar check-out' }));
 
     expect(mockedCheckOut).toHaveBeenCalledWith(STAY.id);
-    expect(await screen.findByText('Nenhuma hospedagem em andamento.')).toBeOnTheScreen();
+    expect(await screen.findByText('Hospedagem de Thor concluída.')).toBeOnTheScreen();
+    expect(screen.getByText('Nenhuma hospedagem em andamento.')).toBeOnTheScreen();
     expect(screen.queryByText('Thor')).toBeNull();
   });
 

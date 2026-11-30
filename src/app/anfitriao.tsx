@@ -16,10 +16,8 @@ type PanelItem = {
   iconBackground: string;
   iconColor: string;
   title: string;
-  subtitle: string;
-  badge?: string;
   // Rota da tela, quando ela já existe. Sem rota, o acesso ainda não faz nada
-  route?: '/reservas';
+  route?: '/reservas' | '/hospedagem-ativa';
 };
 
 // As funções do Anfitrião, na ordem de uso do dia a dia. Vêm dos casos de uso do módulo Host:
@@ -33,7 +31,6 @@ const PANEL_ITEMS: PanelItem[] = [
     iconBackground: theme.colors.selectedTint,
     iconColor: theme.colors.button,
     title: 'Solicitações de reserva',
-    subtitle: 'Veja o pet e o tutor e aceite ou recuse',
     // Lista real das solicitações pendentes (#486 e #492)
     route: '/reservas',
   },
@@ -43,8 +40,8 @@ const PANEL_ITEMS: PanelItem[] = [
     iconBackground: theme.colors.greenTint,
     iconColor: theme.colors.green,
     title: 'Hospedagem ativa',
-    subtitle: 'Check-in, rotina diária com fotos e check-out',
-    badge: `${SAMPLE_HOST_PANEL.activeStays} em andamento`,
+    // Check-out das hospedagens em andamento (#546)
+    route: '/hospedagem-ativa',
   },
   {
     key: 'agenda',
@@ -52,7 +49,6 @@ const PANEL_ITEMS: PanelItem[] = [
     iconBackground: theme.colors.blueTint,
     iconColor: theme.colors.blue,
     title: 'Agenda',
-    subtitle: 'Datas disponíveis e períodos bloqueados',
   },
   {
     key: 'precos',
@@ -60,7 +56,6 @@ const PANEL_ITEMS: PanelItem[] = [
     iconBackground: theme.colors.yellowTint,
     iconColor: theme.colors.yellow,
     title: 'Preços e serviços',
-    subtitle: 'Valor da diária mostrado na busca',
   },
   {
     key: 'financeiro',
@@ -68,7 +63,6 @@ const PANEL_ITEMS: PanelItem[] = [
     iconBackground: theme.colors.purpleTint,
     iconColor: theme.colors.purple,
     title: 'Financeiro e repasse',
-    subtitle: 'Ganhos, transações e pedido de repasse',
   },
   {
     key: 'assistente',
@@ -76,7 +70,6 @@ const PANEL_ITEMS: PanelItem[] = [
     iconBackground: theme.colors.iconBackground,
     iconColor: theme.colors.icon,
     title: 'Assistente de IA e conversas',
-    subtitle: 'Perguntas frequentes e conversas escaladas',
   },
   {
     key: 'perfil',
@@ -84,7 +77,6 @@ const PANEL_ITEMS: PanelItem[] = [
     iconBackground: theme.colors.selectedTint,
     iconColor: theme.colors.button,
     title: 'Perfil do Anfitrião',
-    subtitle: 'Editar estrutura, capacidade e documentos, ou inativar',
   },
 ];
 
@@ -155,12 +147,10 @@ export default function HostPanelScreen() {
           {PANEL_ITEMS.map((item, index) => (
             <View key={item.key} style={index > 0 && styles.menuDivider}>
               <ProfileMenuItem
-                badge={item.badge}
                 icon={item.icon}
                 iconBackground={item.iconBackground}
                 iconColor={item.iconColor}
                 onPress={item.route ? () => router.push(item.route!) : undefined}
-                subtitle={item.subtitle}
                 title={item.title}
               />
             </View>

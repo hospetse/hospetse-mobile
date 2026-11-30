@@ -8,6 +8,7 @@ Lista viva. Mova os itens entre as seções conforme o estado real, e apague da 
 1. **#556:** validar a lista de notificações no Expo Go e acompanhar a revisão do PR !136.
 
 ## Em andamento
+- **#546 (check-out):** seção "Em andamento" em Reservas, com simulação por padrão (DT-41). Falta o design dos erros, validar no Expo Go e commit/push/PR, com autorização.
 - **#556:** PR !136 aberto para a `develop`; falta validação visual no Expo Go e revisão.
 
 ## Pendente

@@ -373,3 +373,9 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Campos:** nome e e-mail são somente leitura; CPF, data de nascimento, telefone, contato de emergência e endereço são preenchidos no completar perfil. Perfis completos não veem a entrada de edição; a edição fica para a Sprint 10 junto da rota de leitura detalhada.
 - **Teclado:** a tela usa `KeyboardAvoidingView` e `ScrollView` com `keyboardShouldPersistTaps="handled"`, usando `padding` no iOS e `height` no Android.
 - **Limite:** o `GET /me` atual não devolve os campos completos do perfil; por isso o completar perfil começa com os campos ausentes vazios. A edição parcial de perfis completos depende de uma rota de leitura futura. Nenhum backend foi alterado.
+
+### DT-44: Denúncia, aviso de penalidade e estado da conta com contrato proposto
+- **Data:** 2026-11-30 · **Task:** #417 · **Status:** Provisória
+- **Decisão:** a denúncia usa o `POST /api/v1/reports` real (#581) pelo `ReportModal`, no perfil do Host e nas mensagens da outra pessoa no chat. O aviso de penalidade (`PenaltyNoticeModal`, modal com fundo fosco por cima da Home, a pedido do Lucas) e as mensagens de conta restrita seguem um contrato proposto para a #582, ainda inexistente: `GET /api/v1/me/penalties/notices`, `POST /api/v1/me/penalties/{id}/acknowledge`, 403 com `ACCOUNT_SUSPENDED` (`endsAt`), `ACCOUNT_BANNED`, `ACCOUNT_INACTIVE` no `/me` e 429 no login do Auth.
+- **Simulação:** `EXPO_PUBLIC_USE_SAMPLE_PENALTIES=true` liga avisos e denúncia de exemplo. Sem a variável, o 404 do GET de avisos vale como "sem aviso".
+- **Limite:** o detalhe do Host ainda não devolve `userId`, então o "Denunciar este perfil" só aparece na simulação; o chat é simulado (DT-37), então a denúncia de mensagem só aparece com id UUID ou na simulação. Validar o contrato com o Raul.

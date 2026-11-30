@@ -523,4 +523,9 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Decisões:** DT-41.
 - **Limite:** o GET `/me` atual não devolve os campos completos do perfil; nesta primeira versão eles começam vazios e precisam ser preenchidos no completar perfil. A edição de perfis completos foi movida para a Sprint 10 pela PO. Nenhum backend foi alterado.
 - **Verificação:** `npx tsc --noEmit`, 27 suítes e 234 testes Jest e `npx expo export --platform web` com 1043 módulos passaram; `git diff --check` passou.
-- **Commits / PR:** PR !148 aberto para a `develop`; a descrição será atualizada para o novo escopo.
+- **Commits / PR:** PR !148 aberto para a `develop`; a descrição será atualizada para o novo escopo.## 2026-11-30: Denúncia, aviso de penalidade e conta restrita no Mobile (#417)
+- **Branch:** `feature/417-implementar-a-denuncia-o-aviso-de-penalidade-e-as-mensagens-de-conta-restrita-no-mobile`, da `develop` (`dd32940`), na worktree `hospetse_v1/worktrees/mobile-417`.
+- **Arquivos:** criados `src/components/PenaltyNoticeModal.tsx` (aviso em modal com fundo fosco, aberto pela Home), `src/components/ReportModal.tsx`, `src/services/reports.ts`, `src/services/penalties.ts`, `src/utils/accountStateMessage.ts` e quatro testes; alterados `src/app/index.tsx` (mensagens por estado da conta e limpeza do acesso), `src/app/home.tsx` (abre o aviso), `src/app/host/[id].tsx`, `src/app/chat/[id].tsx`, `src/components/ChatBubble.tsx`, `src/components/Icon.tsx` (`warning`) e `src/services/hosts.ts` (`userId?`).
+- **Decisões:** DT-44.
+- **Verificação:** `npx tsc --noEmit` passou; 33 suítes e 272 testes Jest passaram; aviso conferido na web com `EXPO_PUBLIC_USE_SAMPLE_PENALTIES=true`. Contrato da #582 não existe no back-end; integração real não testada.
+- **Commits / PR:** nenhum commit, a pedido do Lucas.

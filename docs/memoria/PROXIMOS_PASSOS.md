@@ -5,10 +5,13 @@ Lista viva. Mova os itens entre as seções conforme o estado real, e apague da 
 > Última atualização: 2026-11-30
 
 ## Próxima atividade recomendada
-1. **#293:** validar o completar perfil no Expo Go e, com autorização, fazer commit e PR.
+1. **#293:** validar o completar perfil no Expo Go e acompanhar a revisão do PR !148.
 
 ## Em andamento
-- **#293:** fluxo de completar perfil implementado na branch `feature/293-implementar-a-edicao-de-dados-pessoais-no-mobile`; falta validação visual, commit e push.
+- **#293:** PR !148 atualizado para completar perfil; falta validação visual no Expo Go e revisão.
+- **#546 (check-out):** PR 151 aberto para a `develop`, aguardando revisão final. A API real é o padrão; dados de exemplo só com `EXPO_PUBLIC_USE_SAMPLE_STAYS=true`.
+- **#537 (check-in):** só depois do merge do PR 151, criar a branch a partir da `develop`.
+- **#556:** PR !136 aberto para a `develop`; falta validação visual no Expo Go e revisão.
 
 ## Pendente
 - **#556:** a contratação abre a tela provisória de Minhas contratações e o chat ainda usa o fluxo simulado; marcação como lida e push ficaram fora da Sprint 9.

@@ -77,9 +77,7 @@ export default function HostReservationsScreen() {
         <Text style={styles.subtitle}>
           {total === 1 ? '1 solicitação aguardando sua resposta' : `${total} solicitações aguardando sua resposta`}
         </Text>
-
         <OutlineButton icon="calendar_month" onPress={() => router.push('/agenda-host')} title="Gerenciar disponibilidade" />
-
         {error ? (
           <View style={styles.message}>
             <Text accessibilityRole="header" style={styles.messageTitle}>Algo deu errado</Text>
@@ -97,7 +95,7 @@ export default function HostReservationsScreen() {
             <Text style={styles.messageText}>Quando um Tutor solicitar um serviço, ele aparecerá aqui.</Text>
           </View>
         ) : (
-      <View style={styles.list}>
+          <View style={styles.list}>
             {requests.map((request) => (
               <HostRequestCard
                 key={request.id}
@@ -114,7 +112,6 @@ export default function HostReservationsScreen() {
           </View>
         )}
       </ScrollView>
-
       <View style={styles.tabBarWrapper}>
         <BottomTabBar activeTab="reservas" onChangeTab={handleChangeTab} />
       </View>

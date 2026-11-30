@@ -102,6 +102,16 @@ export default function PerfilScreen() {
           <Button icon="arrow_forward" onPress={() => router.push('/pets')} title="Acessar Meus Pets" />
         </View>
 
+        {/* TEMPORÁRIO: atalho de desenvolvimento até existir um caminho real para o painel do Host. Remover depois. */}
+        {__DEV__ ? (
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <View style={styles.texts}><Text style={styles.cardTitle}>Painel do Anfitrião</Text></View>
+            </View>
+            <Button icon="arrow_forward" onPress={() => router.push('/anfitriao')} title="Abrir painel do Anfitrião" />
+          </View>
+        ) : null}
+
         <View style={styles.section}>
           <View style={styles.sectionHeader}><Text accessibilityRole="header" style={styles.sectionLabel}>MINHA CONTA</Text><Text style={styles.sectionHint}>Preferências & Dados</Text></View>
           <View style={[styles.card, styles.menuCard]}>

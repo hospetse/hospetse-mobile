@@ -23,6 +23,7 @@ type MenuItem = {
   subtitle: string;
   title: string;
   badge?: string;
+  onPress?: () => void;
 };
 
 const MENU_ITEMS: MenuItem[] = [
@@ -46,7 +47,7 @@ export default function PerfilScreen() {
     title: isProfileIncomplete ? 'Completar perfil' : 'Editar perfil',
     subtitle: isProfileIncomplete ? 'Complete seus dados para contratar serviços' : 'Atualize seus dados pessoais',
     badge: isProfileIncomplete ? 'Pendente' : undefined,
-  };
+    onPress: () => router.push('/perfil/editar'),  };
 
   function handleChangeTab(key: TabKey) {
     if (key === 'home') router.dismissTo('/home');
@@ -106,7 +107,7 @@ export default function PerfilScreen() {
           <View style={[styles.card, styles.menuCard]}>
             {[...MENU_ITEMS, profileItem].map((item, index) => (
               <View key={item.key} style={index > 0 ? styles.menuDivider : undefined}>
-                <ProfileMenuItem badge={item.badge} icon={item.icon} iconBackground={item.iconBackground} iconColor={item.iconColor} subtitle={item.subtitle} title={item.title} />
+                <ProfileMenuItem badge={item.badge} icon={item.icon} iconBackground={item.iconBackground} iconColor={item.iconColor} onPress={item.onPress} subtitle={item.subtitle} title={item.title} />
               </View>
             ))}
           </View>

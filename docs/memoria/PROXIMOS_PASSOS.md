@@ -8,6 +8,8 @@ Lista viva. Mova os itens entre as seções conforme o estado real, e apague da 
 1. **#556:** validar a lista de notificações no Expo Go e acompanhar a revisão do PR !136.
 
 ## Em andamento
+- **#546 (check-out):** PR 151 aberto para a `develop`, aguardando revisão. Tela `/hospedagem-ativa`, com simulação por padrão (DT-41). Falta o design dos erros e validar no Expo Go.
+- **#537 (check-in):** só depois do merge do PR 151, criar a branch a partir da `develop`.
 - **#556:** PR !136 aberto para a `develop`; falta validação visual no Expo Go e revisão.
 
 ## Pendente

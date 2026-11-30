@@ -358,3 +358,11 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Decisão:** a rota `/notificacoes` consulta `GET /api/v1/me/notifications` com o usuário identificado pelo JWT. A tela exibe estados de carregamento, vazio e erro, ordena os itens por `createdAt` e mostra textos locais para cada tipo de evento.
 - **Navegação:** o papel da tela é recebido pela entrada do usuário (`tutor` na Home, Resultados e Perfil; `host` no painel do Anfitrião). Referências de `contract` levam à lista correspondente, referências de `conversation` levam ao chat com o `role` correto; no fluxo simulado do Tutor, o `hostId` é resolvido pela contratação antes de montar a rota. Referências de `provider_validation` levam ao Perfil do Tutor ou ao painel do Anfitrião. Notificações sem referência continuam visíveis, mas não são clicáveis.
 - **Limite:** a lista de contratações e o histórico do chat ainda usam as implementações provisórias das DT-34 e DT-37. A marcação como lida e o push ficam fora da Sprint 9. Nenhum backend foi alterado.
+
+
+### DT-41: Check-out do Host pela API real, com simulação só em desenvolvimento
+- **Data:** 2026-11-29 · **Task:** #546 · **Status:** Provisória
+- **Decisão:** o check-out usa a API real por padrão: `GET /api/v1/me/host/reservations?status=checked_in` para listar e `PATCH /api/v1/reservations/{id}/check-out` para concluir (#545). Os dados de exemplo só entram com `EXPO_PUBLIC_USE_SAMPLE_STAYS=true` no `.env.local` (documentado no `.env.example`). A lógica fica em `src/services/hostReservations.ts`, e a constante `USE_SAMPLE_STAYS` lê essa variável.
+- **Tela:** o check-out fica em `/hospedagem-ativa`, ligada ao card "Hospedagem ativa" do painel do Anfitrião. A tela de Solicitações (`/reservas`) não mostra hospedagens em andamento.
+- **Testes:** `__tests__/host-check-out-service-test.ts` confere URL, método, parâmetro `status` e as respostas 409, 404 e falha de rede contra o `backendApi` mockado.
+- **Limite:** os textos de erro são provisórios, porque o design não foi entregue.

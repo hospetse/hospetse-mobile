@@ -8,7 +8,7 @@ type ProfileMenuItemProps = {
   icon: IconName;
   iconBackground: string;
   iconColor: string;
-  subtitle: string;
+  subtitle?: string;
   title: string;
   badge?: string;
   badgeBackground?: string;
@@ -35,7 +35,7 @@ export function ProfileMenuItem({
       </View>
       <View style={styles.texts}>
         <Text style={styles.title}>{title}</Text>
-        <Text style={styles.subtitle}>{subtitle}</Text>
+        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
       {badge ? (
         <StatusPill backgroundColor={badgeBackground} color={badgeColor} label={badge} />

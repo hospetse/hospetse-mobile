@@ -523,7 +523,15 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Decisões:** DT-41.
 - **Limite:** o GET `/me` atual não devolve os campos completos do perfil; nesta primeira versão eles começam vazios e precisam ser preenchidos no completar perfil. A edição de perfis completos foi movida para a Sprint 10 pela PO. Nenhum backend foi alterado.
 - **Verificação:** `npx tsc --noEmit`, 27 suítes e 234 testes Jest e `npx expo export --platform web` com 1043 módulos passaram; `git diff --check` passou.
-- **Commits / PR:** PR !148 aberto para a `develop`; a descrição será atualizada para o novo escopo.## 2026-11-30: Denúncia, aviso de penalidade e conta restrita no Mobile (#417)
+- **Commits / PR:** PR !148 aberto para a `develop`; a descrição será atualizada para o novo escopo.
+
+## 2026-11-30: Formato de data de nascimento no Mobile
+
+- **Branch:** `bugfix/datapicker`, criada da `develop` (`dd32940`).
+- **O que mudou:** os formulários do Tutor e do pet aceitam `DD/MM/AAAA` com barras automáticas e enviam `AAAA-MM-DD` à API. A edição de pet preenche o campo no formato brasileiro a partir da data salva.
+- **Colagem:** uma data completa colada em `AAAA-MM-DD` é convertida para exibição antes de aplicar a máscara, preservando dia, mês e ano.
+- **Verificação:** teste de edição do pet cobre a exibição da data salva, a rejeição de um dia inválido, o formato enviado e a colagem de uma data ISO. Falta validar a digitação no Expo Go.
+## 2026-11-30: Denúncia, aviso de penalidade e conta restrita no Mobile (#417)
 - **Branch:** `feature/417-implementar-a-denuncia-o-aviso-de-penalidade-e-as-mensagens-de-conta-restrita-no-mobile`, da `develop` (`dd32940`), na worktree `hospetse_v1/worktrees/mobile-417`.
 - **Arquivos:** criados `src/components/PenaltyNoticeModal.tsx` (aviso em modal com fundo fosco, aberto pela Home), `src/components/ReportModal.tsx`, `src/services/reports.ts`, `src/services/penalties.ts`, `src/utils/accountStateMessage.ts` e quatro testes; alterados `src/app/index.tsx` (mensagens por estado da conta e limpeza do acesso), `src/app/home.tsx` (abre o aviso), `src/app/host/[id].tsx`, `src/app/chat/[id].tsx`, `src/components/ChatBubble.tsx`, `src/components/Icon.tsx` (`warning`) e `src/services/hosts.ts` (`userId?`).
 - **Decisões:** DT-44.

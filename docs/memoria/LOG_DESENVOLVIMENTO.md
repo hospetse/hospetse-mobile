@@ -519,6 +519,7 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Branch:** `feature/293-implementar-a-edicao-de-dados-pessoais-no-mobile`, criada do `develop` após o merge do PR !136 (`f0df472`).
 - **Arquivos:** criada a rota `src/app/perfil/editar.tsx`, o serviço `src/services/tutorProfile.ts`, a validação `src/utils/validateTutorProfile.ts` e os testes `__tests__/validateTutorProfile-test.ts`; alterado `src/app/perfil.tsx` para abrir o completar perfil somente para perfis incompletos.
 - **O que mudou:** formulário completo com nome e e-mail somente leitura, preenchimento de CPF, data de nascimento, telefone, contato de emergência e endereço, validação por campo, integração com o PUT, recarregamento do `/me` após salvar e tratamento do teclado com `KeyboardAvoidingView`.
+- **Navegação após salvar:** o formulário atualiza a sessão e deixa o `useEffect` redirecionar para `/perfil`; não chama `router.back()` em paralelo.
 - **Decisões:** DT-41.
 - **Limite:** o GET `/me` atual não devolve os campos completos do perfil; nesta primeira versão eles começam vazios e precisam ser preenchidos no completar perfil. A edição de perfis completos foi movida para a Sprint 10 pela PO. Nenhum backend foi alterado.
 - **Verificação:** `npx tsc --noEmit`, 27 suítes e 234 testes Jest e `npx expo export --platform web` com 1043 módulos passaram; `git diff --check` passou.

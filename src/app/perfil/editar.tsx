@@ -120,7 +120,6 @@ export default function EditProfileScreen() {
       });
       const refreshedUser = await getCurrentUser();
       saveCurrentUser(refreshedUser);
-      router.back();
     } catch (error) {
       const fields = serverErrors(error);
       if (Object.keys(fields).length > 0) {

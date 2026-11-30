@@ -541,4 +541,4 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Verificação:** `npx tsc --noEmit`, `npm test -- --runInBand` (30 suítes, 252 testes), `npx expo export --platform web` e `git diff --check` passaram. `npx expo lint` não rodou porque o projeto não possui configuração de ESLint e a instalação foi recusada.
 - **Problemas e soluções:** o botão "Tentar novamente" repetia a chamada 403 e mantinha o Tutor no fluxo; o erro agora oferece retorno direto ao Perfil.
 - **Ficou pendente:** validar visualmente no Expo Go.
-- **Commits / PR:** commits `b61a208` e `4bf3910` enviados; PR !158 aberto para a `develop`, com o Bug #605 vinculado.
+- **Commits / PR:** commits `b61a208`, `4bf3910` e `db9e98b` enviados; PR !158 aberto para a `develop`, com o Bug #605 vinculado e atualizado após a integração da `develop`.

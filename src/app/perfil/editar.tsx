@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../components/Button';
@@ -74,10 +74,7 @@ export default function EditProfileScreen() {
   const [serverError, setServerError] = useState('');
   const [errorVisible, setErrorVisible] = useState(false);
 
-  const lockedIdentity = useMemo(
-    () => currentUser?.profile.status === 'complete' && Boolean(values.cpf && values.birthDate),
-    [currentUser?.profile.status, values.birthDate, values.cpf],
-  );
+  const lockedIdentity = currentUser?.profile.status === 'complete';
 
   function update(changes: Partial<TutorProfileFormValues>) {
     setValues((current) => ({ ...current, ...changes }));
@@ -153,7 +150,7 @@ export default function EditProfileScreen() {
 
         <View style={styles.notice}>
           <Icon color={theme.colors.subtitle} name="verified_user" size={theme.icon.medium} />
-          <Text style={styles.noticeText}>Nome e e-mail pertencem à conta e não podem ser alterados nesta tela. Os demais dados começam vazios quando ainda não são retornados pelo perfil.</Text>
+          <Text style={styles.noticeText}>Nome e e-mail pertencem à conta e não podem ser alterados nesta tela. Os demais dados começam vazios quando ainda não são retornados pelo perfil; CPF e data de nascimento ficam bloqueados após o perfil completar.</Text>
         </View>
 
         <View style={styles.card}>

@@ -525,6 +525,13 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Verificação:** `npx tsc --noEmit`, 27 suítes e 234 testes Jest e `npx expo export --platform web` com 1043 módulos passaram; `git diff --check` passou.
 - **Commits / PR:** PR !148 aberto para a `develop`; a descrição será atualizada para o novo escopo.
 
+## 2026-11-30: Formato de data de nascimento no Mobile
+
+- **Branch:** `bugfix/datapicker`, criada da `develop` (`dd32940`).
+- **O que mudou:** os formulários do Tutor e do pet aceitam `DD/MM/AAAA` com barras automáticas e enviam `AAAA-MM-DD` à API. A edição de pet preenche o campo no formato brasileiro a partir da data salva.
+- **Colagem:** uma data completa colada em `AAAA-MM-DD` é convertida para exibição antes de aplicar a máscara, preservando dia, mês e ano.
+- **Verificação:** teste de edição do pet cobre a exibição da data salva, a rejeição de um dia inválido, o formato enviado e a colagem de uma data ISO. Falta validar a digitação no Expo Go.
+
 ## 2026-11-30: Correção do loop de pets com perfil incompleto (Bug #605)
 - **Objetivo:** impedir que o Tutor repita a tentativa de carregar ou cadastrar pets quando o perfil está incompleto e orientar o preenchimento do perfil.
 - **Branch:** `fix/605-cadastrar-pet-fica-em-loop-quando-o-perfil-do-tutor-esta-incompleto`, renomeada localmente a partir da branch da #293.
@@ -534,4 +541,4 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Verificação:** `npx tsc --noEmit`, `npm test -- --runInBand` (30 suítes, 252 testes), `npx expo export --platform web` e `git diff --check` passaram. `npx expo lint` não rodou porque o projeto não possui configuração de ESLint e a instalação foi recusada.
 - **Problemas e soluções:** o botão "Tentar novamente" repetia a chamada 403 e mantinha o Tutor no fluxo; o erro agora oferece retorno direto ao Perfil.
 - **Ficou pendente:** validar visualmente no Expo Go.
-- **Commits / PR:** commit `b61a208` enviado; PR !158 aberto para a `develop`, com o Bug #605 vinculado.
+- **Commits / PR:** commits `b61a208` e `4bf3910` enviados; PR !158 aberto para a `develop`, com o Bug #605 vinculado.

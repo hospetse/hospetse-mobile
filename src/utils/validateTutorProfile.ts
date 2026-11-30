@@ -1,3 +1,4 @@
+import { parseBirthDate } from './birthDate';
 import { isValidCpf } from './cpfCnpj';
 import { onlyDigits } from './formatZipCode';
 
@@ -18,15 +19,8 @@ export type TutorProfileFormValues = {
 
 export type TutorProfileFormErrors = Partial<Record<keyof TutorProfileFormValues, string>>;
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PHONE = /^\d{10,11}$/;
 const STATE = /^[A-Za-z]{2}$/;
-
-function isRealDate(value: string): boolean {
-  if (!DATE.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
 
 function isAdult(value: string, today: Date): boolean {
   const birthDate = new Date(`${value}T00:00:00Z`);
@@ -44,14 +38,15 @@ export function validateTutorProfile(
   today = new Date(),
 ): TutorProfileFormErrors {
   const errors: TutorProfileFormErrors = {};
+  const birthDate = parseBirthDate(values.birthDate);
   const cpf = onlyDigits(values.cpf);
   const phone = onlyDigits(values.phone);
   const emergencyPhone = onlyDigits(values.emergencyPhone);
   const zipCode = onlyDigits(values.zipCode);
 
   if (!isValidCpf(cpf)) errors.cpf = 'Informe um CPF válido.';
-  if (!isRealDate(values.birthDate)) errors.birthDate = 'Use uma data válida no formato AAAA-MM-DD.';
-  else if (!isAdult(values.birthDate, today)) errors.birthDate = 'A idade mínima é 18 anos.';
+  if (!birthDate) errors.birthDate = 'Use uma data válida no formato DD/MM/AAAA.';
+  else if (!isAdult(birthDate, today)) errors.birthDate = 'A idade mínima é 18 anos.';
   if (!PHONE.test(phone)) errors.phone = 'Informe um telefone com DDD.';
   if (!values.emergencyName.trim()) errors.emergencyName = 'Informe o nome do contato.';
   else if (values.emergencyName.trim().length > 255) errors.emergencyName = 'Use no máximo 255 caracteres.';

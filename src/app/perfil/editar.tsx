@@ -11,6 +11,7 @@ import { theme } from '../../constants/theme';
 import { useSession } from '../../context/SessionContext';
 import { getCurrentUser } from '../../services/users';
 import { updateTutorProfile } from '../../services/tutorProfile';
+import { maskBirthDate, parseBirthDate } from '../../utils/birthDate';
 import { formatCpfCnpj } from '../../utils/cpfCnpj';
 import { formatPhone } from '../../utils/formatPhone';
 import { formatZipCode } from '../../utils/formatZipCode';
@@ -93,16 +94,17 @@ export default function EditProfileScreen() {
   }
 
   async function handleSave() {
+    const birthDate = parseBirthDate(values.birthDate);
     const nextErrors = validateTutorProfile(values);
     setErrors(nextErrors);
-    if (hasTutorProfileErrors(nextErrors)) return;
+    if (!birthDate || hasTutorProfileErrors(nextErrors)) return;
 
     setSaving(true);
     setServerError('');
     try {
       await updateTutorProfile({
         cpf: values.cpf.replace(/\D/g, ''),
-        birthDate: values.birthDate.trim(),
+        birthDate,
         phone: values.phone.replace(/\D/g, ''),
         emergencyContact: {
           name: values.emergencyName.trim(),
@@ -180,10 +182,11 @@ export default function EditProfileScreen() {
             label="Data de nascimento"
             readOnly={lockedIdentity}
             value={values.birthDate}
-            placeholder="AAAA-MM-DD"
-            keyboardType="numbers-and-punctuation"
+            placeholder="DD/MM/AAAA"
+            keyboardType="number-pad"
+            maxLength={10}
             error={errors.birthDate}
-            onChangeText={(birthDate) => update({ birthDate })}
+            onChangeText={(birthDate) => update({ birthDate: maskBirthDate(birthDate) })}
           />
         </View>
 

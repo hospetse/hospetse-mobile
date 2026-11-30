@@ -137,6 +137,12 @@ export default function HostStaysScreen() {
                   <HostStayCard
                     busy={busyId === stay.id}
                     canCheckIn={false}
+                    onRoutine={() =>
+                      router.push({
+                        pathname: '/rotina/[id]',
+                        params: { id: stay.id, petName: stay.pet.name, medications: stay.medications ? '1' : '0' },
+                      })
+                    }
                     key={stay.id}
                     onCheckIn={() => setPending({ stay, action: 'check-in' })}
                     onCheckOut={() => setPending({ stay, action: 'check-out' })}

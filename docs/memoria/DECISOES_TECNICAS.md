@@ -370,4 +370,5 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 ### DT-42: Check-in do Host na tela de hospedagens ativas
 - **Data:** 2026-11-29 · **Task:** #537 · **Status:** Provisória
 - **Decisão:** a tela `/hospedagem-ativa` mostra duas listas: `Aguardando check-in` (`GET ...?status=accepted`) e `Em andamento` (`GET ...?status=checked_in`). O botão de check-in (`PATCH /api/v1/reservations/{id}/check-in`, #536) aparece só quando a data de início chegou (`canCheckInOn`, em `src/utils/hostStays.ts`). Telefone e endereço do Tutor aparecem só depois do check-in, porque o back-end só os envia nesse caso.
-- **Limite:** o registro de rotina (liberado depois do check-in pelo critério da task) ainda não tem tela. Os textos de erro do check-in são provisórios, até o design.
+- **Rotina:** depois do check-in, a hospedagem em andamento ganha o botão `Registrar rotina`, que abre `/rotina/[id]` (#539, `POST /api/v1/reservations/{id}/activities`). Atividades, alimentação e comportamento são obrigatórios; passeio e banho, opcionais; a medicação aparece só quando a solicitação informou medicamentos, com horário HH:MM de hoje. A tela recebe só o id, o nome do pet e um sinal de medicação.
+- **Limite:** os textos de erro do check-in e da rotina são provisórios, até o design.

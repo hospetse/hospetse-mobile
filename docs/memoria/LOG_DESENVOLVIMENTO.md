@@ -520,6 +520,7 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Arquivos:** alterados `src/app/hospedagem-ativa.tsx` (duas seções e confirmação do check-in), `src/components/HostStayCard.tsx` (botão de check-in e contato do Tutor), `src/services/hostReservations.ts` (lista de aceitas, check-in e erros) e criados `src/utils/hostStays.ts`, `src/constants/sampleHostStays.ts` (agora com a hospedagem confirmada), e os testes `__tests__/host-check-in-test.tsx`, `host-check-in-service-test.ts`, `host-stays-utils-test.ts` e `host-check-out-test.tsx` (ajustado).
 - **O que mudou:** a hospedagem confirmada aparece em `Aguardando check-in`; o botão só aparece na data de início; depois da confirmação ela passa para `Em andamento` com telefone e endereço do Tutor.
 - **Decisões:** DT-42.
-- **Limite:** o registro de rotina ainda não tem tela. Os textos de erro são provisórios, até o design. Dados de exemplo só com `EXPO_PUBLIC_USE_SAMPLE_STAYS=true`.
+- **Rotina:** criada a tela `/rotina/[id]` (registro simples da rotina do dia, #539), acessada pelo botão `Registrar rotina` das hospedagens em andamento. Validação em `src/utils/hostRoutine.ts`.
+- **Limite:** os textos de erro são provisórios, até o design. Dados de exemplo só com `EXPO_PUBLIC_USE_SAMPLE_STAYS=true`.
 - **Verificação:** `npx tsc --noEmit` passou; a suíte Jest completa passou com 31 suítes e 263 testes. A validação no Expo Go não foi feita.
 - **Commits / PR:** pendentes.

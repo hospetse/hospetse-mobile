@@ -6,6 +6,7 @@ import { formatDate, fromIsoDate } from '../utils/calendar';
 import { formatCurrency } from '../utils/money';
 import { formatStayAddress } from '../utils/hostStays';
 import { Button } from './Button';
+import { OutlineButton } from './OutlineButton';
 import { Icon } from './Icon';
 
 type HostStayCardProps = {
@@ -16,6 +17,8 @@ type HostStayCardProps = {
   canCheckIn: boolean;
   onCheckIn: () => void;
   onCheckOut: () => void;
+  // Registro da rotina do dia; só aparece em hospedagem em andamento (#539)
+  onRoutine?: () => void;
 };
 
 const SPECIES: Record<string, string> = { cat: 'Gato', dog: 'Cachorro' };
@@ -33,7 +36,7 @@ function petSubtitle(stay: HostStay): string {
 
 // Card de hospedagem confirmada (aguarda o check-in) ou em andamento (com check-out).
 // Os dados de contato do Tutor só aparecem depois do check-in, como manda o back-end.
-export function HostStayCard({ stay, busy, canCheckIn, onCheckIn, onCheckOut }: HostStayCardProps) {
+export function HostStayCard({ stay, busy, canCheckIn, onCheckIn, onCheckOut, onRoutine }: HostStayCardProps) {
   const inProgress = stay.status === 'checked_in';
   const address = formatStayAddress(stay.tutor.address);
 
@@ -80,7 +83,10 @@ export function HostStayCard({ stay, busy, canCheckIn, onCheckIn, onCheckOut }: 
         <Text style={styles.total}>{formatCurrency(stay.totalValue)}</Text>
       </View>
       {inProgress ? (
-        <Button loading={busy} onPress={onCheckOut} title="Concluir check-out" />
+        <>
+          {onRoutine ? <OutlineButton onPress={onRoutine} title="Registrar rotina" /> : null}
+          <Button loading={busy} onPress={onCheckOut} title="Concluir check-out" />
+        </>
       ) : canCheckIn ? (
         <Button loading={busy} onPress={onCheckIn} title="Fazer check-in" />
       ) : (

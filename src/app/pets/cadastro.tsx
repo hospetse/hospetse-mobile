@@ -22,6 +22,7 @@ import { theme } from '../../constants/theme';
 import { usePets } from '../../context/PetsContext';
 import { PetInput } from '../../services/pets';
 import { formatBirthDate, maskBirthDate, parseBirthDate } from '../../utils/birthDate';
+import { isProfileIncompleteError } from '../../utils/isProfileIncompleteError';
 import { hasPetErrors, PetFormErrors, PetFormValues, validatePet } from '../../utils/validatePet';
 
 type ApiErrorBody = {
@@ -50,7 +51,7 @@ function apiFieldErrors(error: unknown): PetFormErrors {
 }
 
 function errorMessage(error: unknown): string {
-  if (axios.isAxiosError(error) && error.response?.status === 403) {
+  if (isProfileIncompleteError(error)) {
     return 'Complete seu perfil de Tutor antes de cadastrar um pet.';
   }
   if (!axios.isAxiosError(error) || !error.response) {
@@ -149,6 +150,8 @@ export default function PetRegistrationScreen() {
       setLoading(false);
     }
   }
+
+  const profileIncomplete = isProfileIncompleteError(serverError);
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -310,8 +313,15 @@ export default function PetRegistrationScreen() {
       </ScrollView>
 
       <ErrorModal
+        buttonTitle={profileIncomplete ? 'Voltar para o perfil' : undefined}
         message={serverError ? errorMessage(serverError) : ''}
-        onClose={() => setServerError(null)}
+        onClose={() => {
+          if (profileIncomplete) {
+            router.dismissTo('/perfil');
+            return;
+          }
+          setServerError(null);
+        }}
         title="Não foi possível cadastrar"
         visible={serverError !== null}
       />

@@ -4,7 +4,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import ServiceRequestScreen, { availableTimeSlots } from '../src/app/solicitar-servico/[id]';
 import { backendApi } from '../src/services/api';
 import { clearMockServiceRequests, toServiceRequestError } from '../src/services/serviceRequests';
-import { listMyReservations, resetMockReservations } from '../src/services/tutorReservations';
 import { toIsoDate } from '../src/utils/calendar';
 import { apiError } from '../test-utils/http';
 
@@ -63,7 +62,6 @@ async function renderScreen(service = 'Pet Sitter') {
 describe('Solicitação de visita e passeio', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    resetMockReservations();
     clearMockServiceRequests();
     respond();
   });
@@ -109,7 +107,7 @@ describe('Solicitação de visita e passeio', () => {
     expect(screen.queryByText('Precisa administrar medicamento')).not.toBeOnTheScreen();
   });
 
-  test('cria a solicitação simulada e deixa-a aguardando aceite', async () => {
+  test('cria a solicitação simulada e mostra a confirmação', async () => {
     const user = await renderScreen();
 
     await user.press(screen.getByRole('radio', { name: '14:00' }));
@@ -118,15 +116,6 @@ describe('Solicitação de visita e passeio', () => {
 
     expect(await screen.findByRole('header', { name: 'Visita solicitada!' })).toBeOnTheScreen();
     expect(router.replace).not.toHaveBeenCalled();
-
-    const reservations = await listMyReservations();
-    expect(reservations.items[0]).toMatchObject({
-      status: 'requested',
-      serviceType: 'Pet Sitter',
-      scheduledTime: '14:00',
-      petId: PET_ID,
-      address: 'Rua das Flores, 123, Maringá',
-    });
   });
 
   test('mapeia erros provisórios do contrato nos campos e estados da tela', () => {

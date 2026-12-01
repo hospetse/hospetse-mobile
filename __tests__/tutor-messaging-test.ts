@@ -1,9 +1,11 @@
 import { clearMockMessaging, openMockMessaging } from '../src/services/tutorMessaging';
-import { resetMockReservations } from '../src/services/tutorReservations';
+
+jest.mock('../src/services/tutorReservations', () => ({
+  listMyReservations: jest.fn(async () => ({ items: [require('../test-utils/reservations').AWAITING_PAYMENT], total: 1 })),
+}));
 
 describe('Mensagens em tempo real da contratação', () => {
   beforeEach(() => {
-    resetMockReservations();
     clearMockMessaging();
   });
 

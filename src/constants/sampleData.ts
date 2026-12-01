@@ -1,12 +1,5 @@
 import type { PetSummary } from '../components/SearchModal';
 
-// PROVISÓRIO: Tutor de exemplo até a Home usar o GET /api/v1/me
-export const SAMPLE_USER = {
-  avatar: 'https://i.pravatar.cc/150?img=12',
-  city: 'Em Maringá',
-  name: 'Murilo Barbosa',
-};
-
 // Fallback apenas para a prévia de desenvolvimento do chat; a busca usa PetsContext.
 export const SAMPLE_PETS: PetSummary[] = [
   {

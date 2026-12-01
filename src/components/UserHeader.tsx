@@ -4,8 +4,11 @@ import { theme } from '../constants/theme';
 import { Icon } from './Icon';
 
 type UserHeaderProps = {
-  avatarUri: string;
-  city: string;
+  // null = sem foto: mostra o ícone de pessoa (o /me ainda não manda foto)
+  avatarUri: string | null;
+  // null = sem cidade: a linha não aparece (o /me ainda não manda endereço)
+  city: string | null;
+  // Vazio enquanto a sessão não tem usuário (ex.: no instante do logout). Nunca um nome de exemplo
   name: string;
   onLogout?: () => void;
   onNotifications?: () => void;
@@ -16,10 +19,16 @@ export function UserHeader({ avatarUri, city, name, onLogout, onNotifications }:
   return (
     <View style={styles.header}>
       <View style={styles.userRow}>
-        <Image source={{ uri: avatarUri }} style={styles.avatar} />
+        {avatarUri ? (
+          <Image source={{ uri: avatarUri }} style={styles.avatar} />
+        ) : (
+          <View style={[styles.avatar, styles.avatarEmpty]}>
+            <Icon color={theme.colors.icon} name="person" size={theme.icon.medium} />
+          </View>
+        )}
         <View>
           <Text style={styles.userName}>{name}</Text>
-          <Text style={styles.userCity}>{city}</Text>
+          {city ? <Text style={styles.userCity}>{city}</Text> : null}
         </View>
       </View>
       <View style={styles.actions}>
@@ -57,6 +66,11 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.round,
     height: theme.spacing.avatar,
     width: theme.spacing.avatar,
+  },
+  avatarEmpty: {
+    alignItems: 'center',
+    backgroundColor: theme.colors.iconBackground,
+    justifyContent: 'center',
   },
   userName: {
     color: theme.colors.title,

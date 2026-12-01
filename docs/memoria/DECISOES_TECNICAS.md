@@ -379,3 +379,8 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Decisão:** respostas 403 com `code: PROFILE_INCOMPLETE` ao carregar a lista ou cadastrar um pet exibem somente o botão "Voltar para o perfil", que usa `router.dismissTo('/perfil')`. A checagem fica em `src/utils/isProfileIncompleteError.ts`, usada por `pets.tsx` e `pets/cadastro.tsx`. O item "Completar perfil" aparece como o primeiro card da seção de conta.
 - **Motivo:** tentar novamente repete a chamada bloqueada e prendia o Tutor em um loop entre a tela de pets e o erro. Checar o código evita mandar ao perfil quem recebe 403 por outro motivo, como `ACCOUNT_RESTRICTED` (conta bloqueada ou suspensa), que mantém o comportamento anterior.
 - **Limite:** o código vem do contrato do backend (`pet-policy.js`, `openapi.yaml`). Nenhum backend foi alterado.
+
+### DT-44: Acesso ao Painel do Anfitrião pelo status da API
+- **Data:** 2026-11-30 · **Branch:** `bugfix/painel-de-anfitriao`
+- **Decisão:** o painel só abre com `validationStatus: approved` confirmado em `GET /api/v1/me/host`. O Perfil usa o mesmo contrato para convidar, retomar o rascunho ou acompanhar a análise. O saldo vem do campo `available` de `GET /api/v1/me/provider/balance`.
+- **Limite:** aprovação do cadastro e visibilidade nas buscas têm critérios distintos no backend. O painel apresenta apenas a aprovação e o saldo retornados pelas rotas atuais.

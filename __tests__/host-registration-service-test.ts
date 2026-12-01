@@ -43,6 +43,7 @@ const VALID_CNPJ = '11.222.333/0001-81';
 const PROFILE: HostProfile = {
   id: 'host-1',
   validationStatus: 'draft',
+  rejectionReason: null,
   providerType: 'hotel',
   name: 'Ana',
   description: 'Casa com quintal e muito carinho.',
@@ -326,7 +327,6 @@ describe('conversão do cadastro', () => {
   test('retoma o rascunho do servidor, ignorando valores desconhecidos', () => {
     const data = profileToRegistration(PROFILE);
     expect(data).toMatchObject({
-      status: 'draft',
       description: 'Casa com quintal e muito carinho.',
       capacity: '3',
       acceptedSpecies: ['dog', 'cat'],

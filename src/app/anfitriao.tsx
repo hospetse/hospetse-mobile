@@ -1,13 +1,16 @@
-import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Redirect, router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Button } from '../components/Button';
 import { Icon, IconName } from '../components/Icon';
 import { ProfileMenuItem } from '../components/ProfileMenuItem';
 import { StatusPill } from '../components/StatusPill';
-import { SAMPLE_HOST_PANEL } from '../constants/sampleData';
 import { theme } from '../constants/theme';
 import { useSession } from '../context/SessionContext';
+import { useHostProfile } from '../hooks/useHostProfile';
+import { getAvailableHostBalance } from '../services/hostBalance';
 import { formatCurrency } from '../utils/money';
 
 type PanelItem = {
@@ -17,7 +20,7 @@ type PanelItem = {
   iconColor: string;
   title: string;
   // Rota da tela, quando ela já existe. Sem rota, o acesso ainda não faz nada
-  route?: '/reservas' | '/hospedagem-ativa';
+  route?: '/reservas' | '/hospedagem-ativa' | '/agenda-host';
 };
 
 // As funções do Anfitrião, na ordem de uso do dia a dia. Vêm dos casos de uso do módulo Host:
@@ -49,6 +52,7 @@ const PANEL_ITEMS: PanelItem[] = [
     iconBackground: theme.colors.blueTint,
     iconColor: theme.colors.blue,
     title: 'Agenda',
+    route: '/agenda-host',
   },
   {
     key: 'precos',
@@ -80,13 +84,69 @@ const PANEL_ITEMS: PanelItem[] = [
   },
 ];
 
-// Painel do Anfitrião (#326): a tela que o usuário vê depois que o cadastro de Host é aprovado.
-// ESQUELETO: os números de ganhos, saldo e hospedagem são de exemplo, e só "Solicitações de reserva"
-// tem tela (a lista real da #486). A estrutura segue os casos de uso do módulo Host; cada item
-// restante vira uma tela nas tasks do Host (jornada J08)
+function HostBalanceCard() {
+  const [balance, setBalance] = useState<number | 'error' | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    getAvailableHostBalance()
+      .then((amount) => {
+        if (active) setBalance(amount);
+      })
+      .catch(() => {
+        if (active) setBalance('error');
+      });
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
+
+  function retryBalance() {
+    setBalance(null);
+    setAttempt((current) => current + 1);
+  }
+
+  return (
+    <View style={styles.statCard}>
+      <Text style={styles.statLabel}>Saldo disponível</Text>
+      {balance === null && <ActivityIndicator accessibilityLabel="Consultando saldo" color={theme.colors.button} />}
+      {balance === 'error' && (
+        <>
+          <Text style={styles.statLabel}>Não foi possível consultar o saldo.</Text>
+          <Button onPress={retryBalance} title="Tentar novamente" />
+        </>
+      )}
+      {typeof balance === 'number' && <Text style={styles.statValue}>{formatCurrency(balance)}</Text>}
+    </View>
+  );
+}
+
 export default function HostPanelScreen() {
   const { currentUser } = useSession();
+  const { state, retry } = useHostProfile();
   const firstName = currentUser?.user?.name?.split(' ')[0] ?? 'Anfitrião';
+
+  if (state.status === 'signed-out') return <Redirect href="/" />;
+  if (state.status !== 'ready') {
+    return (
+      <SafeAreaView style={styles.screen}>
+        <View style={styles.content}>
+          {state.status === 'loading' ? (
+            <ActivityIndicator accessibilityLabel="Consultando cadastro de anfitrião" color={theme.colors.button} />
+          ) : (
+            <>
+              <Text style={styles.welcomeText}>Não foi possível consultar o cadastro de anfitrião.</Text>
+              <Button onPress={retry} title="Tentar novamente" />
+              <Button onPress={() => router.dismissTo('/perfil')} title="Voltar ao Perfil" />
+            </>
+          )}
+        </View>
+      </SafeAreaView>
+    );
+  }
+  if (!state.profile || state.profile.validationStatus === 'draft') return <Redirect href="/perfil" />;
+  if (state.profile.validationStatus !== 'approved') return <Redirect href="/cadastro-host/analise" />;
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -124,24 +184,10 @@ export default function HostPanelScreen() {
               label="Cadastro aprovado"
             />
             <Text style={styles.welcomeTitle}>Você agora é um Anfitrião!</Text>
-            <Text style={styles.welcomeText}>
-              Seu perfil já aparece nas buscas e você pode receber solicitações de reserva.
-            </Text>
           </View>
         </View>
 
-        <View style={styles.stats}>
-          <View style={styles.statCard}>
-            <Text style={styles.statLabel}>Ganhos do mês</Text>
-            <Text style={styles.statValue}>{formatCurrency(SAMPLE_HOST_PANEL.monthEarnings)}</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statLabel}>Saldo disponível</Text>
-            <Text style={styles.statValue}>
-              {formatCurrency(SAMPLE_HOST_PANEL.availableBalance)}
-            </Text>
-          </View>
-        </View>
+        <HostBalanceCard />
 
         <View style={[styles.card, styles.menuCard]}>
           {PANEL_ITEMS.map((item, index) => (
@@ -165,10 +211,6 @@ export default function HostPanelScreen() {
           <Icon color={theme.colors.button} name="swap_horiz" size={theme.icon.medium} />
           <Text style={styles.switchModeText}>Voltar ao modo Tutor</Text>
         </TouchableOpacity>
-
-        <Text style={styles.sampleNote}>
-          Prévia com valores de exemplo. Os itens ainda não têm tela.
-        </Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -251,15 +293,10 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.regular,
     fontSize: theme.typography.body,
   },
-  stats: {
-    flexDirection: 'row',
-    gap: theme.spacing.medium,
-  },
   statCard: {
     backgroundColor: theme.colors.white,
     borderRadius: theme.radius.card,
     boxShadow: theme.shadow.soft,
-    flex: 1,
     padding: theme.spacing.large,
   },
   statLabel: {
@@ -296,11 +333,5 @@ const styles = StyleSheet.create({
     color: theme.colors.button,
     fontFamily: theme.fonts.bold,
     fontSize: theme.typography.button,
-  },
-  sampleNote: {
-    color: theme.colors.textMuted,
-    fontFamily: theme.fonts.regular,
-    fontSize: theme.typography.caption,
-    textAlign: 'center',
   },
 });

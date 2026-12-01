@@ -543,3 +543,11 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Revisão do PR !158 (Murilo):** a checagem passou de "qualquer 403" para 403 com `code: PROFILE_INCOMPLETE`, num helper compartilhado (`src/utils/isProfileIncompleteError.ts`), para que `ACCOUNT_RESTRICTED` e outros 403 não levem ao perfil. O teste do cadastro tinha a asserção `Tente novamente` (sem efeito) e foi corrigido; entraram testes de 403 `ACCOUNT_RESTRICTED` na lista e no cadastro, que falham com a lógica antiga. Texto da DT-43 corrigido. Verificação: `tsc --noEmit` e 31 suítes com 255 testes passaram.
 - **Ficou pendente:** validar visualmente no Expo Go.
 - **Commits / PR:** commits `b61a208`, `4bf3910` e `db9e98b` enviados; PR !158 aberto para a `develop`, com o Bug #605 vinculado e atualizado após a integração da `develop`.
+
+## 2026-11-30: Acesso ao Painel do Anfitrião pela API
+
+- **Branch:** `bugfix/painel-de-anfitriao`, baseada na `develop` (`c90e9df`).
+- **O que mudou:** o Perfil, a análise e o painel usam `GET /api/v1/me/host` como fonte do status. O painel exige aprovação e mostra o saldo retornado pela API. O card de ganhos mensais saiu até existir regra de cálculo.
+- **Revisão:** corrigidos a tipagem e o mock de foco dos testes. O rascunho local é limpo ao trocar de conta, com teste de regressão.
+- **Verificação:** typecheck, exportação web, `git diff --check` e 261 testes Jest em 31 suítes passaram.
+- **Ficou pendente:** testar em aparelho com contas reais. O lint depende de configurar o ESLint no mobile.

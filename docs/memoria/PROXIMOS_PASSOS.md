@@ -31,11 +31,11 @@ Lista viva. Mova os itens entre as seções conforme o estado real, e apague da 
 - **Filtros sem efeito**, até o back-end acrescentar: tipo de serviço, comodidades e vários portes (DT-20).
 - **Campos que a API não tem:** comodidades, requisitos e rotina do detalhe (`HostExtras`).
 - **Paginação** dos resultados: hoje vêm até 50.
-- **Home com dados reais:** o nome e o aviso do perfil vêm do `/me` após login ou cadastro. Os cards de exemplo ainda abrem um id que não existe na API ("Hospedagem não encontrada") e precisam de uma rota de destaques.
+- **Home com dados reais:** o nome e o aviso do perfil vêm do `/me`, e os cards de hotel vêm de `/hosts/search` (DT-50, na branch `fix/home-dados-reais`, sem PR ainda). Pet-Sitter e Pet-Walker vêm de `/providers/search` com a cidade fixa São Paulo. O card abre o detalhe do cuidador (DT-51). Faltam: cidade do Tutor no lugar da fixa, avatar e cidade do cabeçalho (o `/me` não devolve) e uma rota de destaques no back-end.
 - **Botões sem ação:** "Ver todos" e a galeria completa.
 - **Pets da API:** a lista, o cadastro, a busca e o botão "Adicionar Pet" estão implementados na #371. Edição, remoção/desativação e foto continuam dependentes de endpoints futuros.
 - Itens da #477: o aviso para Tutor sem pet (tela 08I).
-- Itens da #472: estados de carregamento, vazio e erro e testes da Home; navegação de Reservas, Perfil, "ver mais" e sino.
+- Itens da #472: testes próprios da Home (os estados de carregamento, vazio e erro já existem); navegação de "ver mais" e sino.
 - Fora dessas tasks: recuperar senha, textos de erro do design, ícone do `ErrorModal` em SVG e ESLint.
 
 ## Bloqueado ou dependente

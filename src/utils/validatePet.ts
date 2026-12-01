@@ -1,5 +1,6 @@
 import type { PetSize } from '../constants/search';
 import type { PetSpecies } from '../constants/pets';
+import { parseBirthDate } from './birthDate';
 
 export type PetFormValues = {
   name: string;
@@ -12,16 +13,6 @@ export type PetFormValues = {
 };
 
 export type PetFormErrors = Partial<Record<keyof PetFormValues, string>>;
-
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-function isRealDate(value: string): boolean {
-  if (!DATE.test(value)) {
-    return false;
-  }
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
 
 export function validatePet(values: PetFormValues, today = new Date()): PetFormErrors {
   const errors: PetFormErrors = {};
@@ -46,14 +37,11 @@ export function validatePet(values: PetFormValues, today = new Date()): PetFormE
   }
 
   if (birthDate) {
-    if (!isRealDate(birthDate)) {
-      errors.birthDate = 'Use uma data válida no formato AAAA-MM-DD.';
-    } else {
-      const currentDate = new Date(today);
-      const todayIso = currentDate.toISOString().slice(0, 10);
-      if (birthDate > todayIso) {
-        errors.birthDate = 'A data de nascimento não pode estar no futuro.';
-      }
+    const isoDate = parseBirthDate(birthDate);
+    if (!isoDate) {
+      errors.birthDate = 'Use uma data válida no formato DD/MM/AAAA.';
+    } else if (isoDate > today.toISOString().slice(0, 10)) {
+      errors.birthDate = 'A data de nascimento não pode estar no futuro.';
     }
   }
 

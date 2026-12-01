@@ -3,13 +3,8 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { PET_SIZE_LABEL, PET_SPECIES_LABEL } from '../constants/pets';
 import type { Pet } from '../services/pets';
 import { theme } from '../constants/theme';
+import { formatBirthDate } from '../utils/birthDate';
 import { Icon } from './Icon';
-
-const formatBirthDate = (birthDate?: string | null): string | null => {
-  if (!birthDate) return null;
-  const [year, month, day] = birthDate.split('-');
-  return `${day}/${month}/${year}`;
-};
 
 type TutorPetCardProps = {
   pet: Pet;

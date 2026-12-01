@@ -21,6 +21,8 @@ import { PetSize } from '../../constants/search';
 import { theme } from '../../constants/theme';
 import { usePets } from '../../context/PetsContext';
 import { PetInput } from '../../services/pets';
+import { formatBirthDate, maskBirthDate, parseBirthDate } from '../../utils/birthDate';
+import { isProfileIncompleteError } from '../../utils/isProfileIncompleteError';
 import { hasPetErrors, PetFormErrors, PetFormValues, validatePet } from '../../utils/validatePet';
 
 type ApiErrorBody = {
@@ -49,7 +51,7 @@ function apiFieldErrors(error: unknown): PetFormErrors {
 }
 
 function errorMessage(error: unknown): string {
-  if (axios.isAxiosError(error) && error.response?.status === 403) {
+  if (isProfileIncompleteError(error)) {
     return 'Complete seu perfil de Tutor antes de cadastrar um pet.';
   }
   if (!axios.isAxiosError(error) || !error.response) {
@@ -83,7 +85,7 @@ export default function PetRegistrationScreen() {
       species: editingPet.species,
       breed: editingPet.breed ?? '',
       size: editingPet.size,
-      birthDate: editingPet.birthDate ?? '',
+      birthDate: formatBirthDate(editingPet.birthDate),
       medicalNotes: editingPet.medicalNotes ?? '',
       behavioralNotes: editingPet.behavioralNotes ?? '',
     });
@@ -117,12 +119,13 @@ export default function PetRegistrationScreen() {
       return;
     }
 
+    const birthDate = parseBirthDate(values.birthDate);
     const input: PetInput = {
       name: values.name.trim(),
       species: values.species as PetSpecies,
       ...(values.breed.trim() ? { breed: values.breed.trim() } : {}),
       ...(values.size ? { size: values.size as PetSize } : {}),
-      ...(values.birthDate.trim() ? { birthDate: values.birthDate.trim() } : {}),
+      ...(birthDate ? { birthDate } : {}),
       ...(values.medicalNotes.trim() ? { medicalNotes: values.medicalNotes.trim() } : {}),
       ...(values.behavioralNotes.trim() ? { behavioralNotes: values.behavioralNotes.trim() } : {}),
     };
@@ -147,6 +150,8 @@ export default function PetRegistrationScreen() {
       setLoading(false);
     }
   }
+
+  const profileIncomplete = isProfileIncompleteError(serverError);
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -254,13 +259,13 @@ export default function PetRegistrationScreen() {
           <TextInput
             accessibilityHint={errors.birthDate}
             accessibilityLabel="Data de nascimento"
-            keyboardType="numbers-and-punctuation"
+            keyboardType="number-pad"
             maxLength={10}
             onChangeText={(birthDate) => {
-              update({ birthDate });
+              update({ birthDate: maskBirthDate(birthDate) });
               clearError('birthDate');
             }}
-            placeholder="AAAA-MM-DD"
+            placeholder="DD/MM/AAAA"
             placeholderTextColor={theme.colors.placeholder}
             style={[styles.input, errors.birthDate ? styles.inputError : null]}
             value={values.birthDate}
@@ -308,8 +313,15 @@ export default function PetRegistrationScreen() {
       </ScrollView>
 
       <ErrorModal
+        buttonTitle={profileIncomplete ? 'Voltar para o perfil' : undefined}
         message={serverError ? errorMessage(serverError) : ''}
-        onClose={() => setServerError(null)}
+        onClose={() => {
+          if (profileIncomplete) {
+            router.dismissTo('/perfil');
+            return;
+          }
+          setServerError(null);
+        }}
         title="Não foi possível cadastrar"
         visible={serverError !== null}
       />

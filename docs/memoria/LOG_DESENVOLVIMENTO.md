@@ -509,7 +509,7 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Branch:** `feature/546-implementar-o-check-out-da-hospedagem-no-mobile`, criada da `develop` (`f0df472`). A #343 foi commitada localmente antes (`f8bbc12`, sem push).
 - **Arquivos:** criados `src/app/hospedagem-ativa.tsx` (lista e check-out), `src/components/HostStayCard.tsx`, `src/components/ConfirmModal.tsx`, `src/constants/sampleHostStays.ts` e `__tests__/host-check-out-test.tsx`; alterados `src/services/hostReservations.ts`, `src/app/anfitriao.tsx` (card "Hospedagem ativa" leva à nova tela e perdeu subtítulo e selo), `src/components/ProfileMenuItem.tsx` (subtítulo opcional) e `src/app/perfil.tsx` (atalho temporário).
 - **O que mudou:** a tela `/hospedagem-ativa` lista as hospedagens `checked_in`, pede confirmação por modal, tira a hospedagem da lista depois do check-out e mostra o erro do back-end em `ErrorModal`. A tela de Solicitações (`/reservas`) voltou a mostrar só as solicitações pendentes.
-- **Decisões:** DT-41.
+- **Decisões:** DT-42.
 - **Limite:** os textos de erro são provisórios, porque o design não foi entregue. A API real é o padrão. Dados de exemplo só com `EXPO_PUBLIC_USE_SAMPLE_STAYS=true`. O atalho do Perfil só aparece em `__DEV__`. Nenhum backend foi alterado.
 - **Verificação:** `npx tsc --noEmit` passou; a suíte Jest completa passou com 28 suítes e 246 testes. A validação no Expo Go e no navegador ainda não foi feita pelo time.
 - **Commits / PR:** nenhum commit ainda.
@@ -519,8 +519,38 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Branch:** `feature/537-implementar-o-check-in-da-hospedagem-no-mobile`, criada da `develop` depois do merge do PR 151 (`08e78e4`).
 - **Arquivos:** alterados `src/app/hospedagem-ativa.tsx` (duas seções e confirmação do check-in), `src/components/HostStayCard.tsx` (botão de check-in e contato do Tutor), `src/services/hostReservations.ts` (lista de aceitas, check-in e erros) e criados `src/utils/hostStays.ts`, `src/constants/sampleHostStays.ts` (agora com a hospedagem confirmada), e os testes `__tests__/host-check-in-test.tsx`, `host-check-in-service-test.ts`, `host-stays-utils-test.ts` e `host-check-out-test.tsx` (ajustado).
 - **O que mudou:** a hospedagem confirmada aparece em `Aguardando check-in`; o botão só aparece na data de início; depois da confirmação ela passa para `Em andamento` com telefone e endereço do Tutor.
-- **Decisões:** DT-42.
+- **Decisões:** DT-44.
 - **Rotina:** criada a tela `/rotina/[id]` (registro simples da rotina do dia, #539), acessada pelo botão `Registrar rotina` das hospedagens em andamento. Validação em `src/utils/hostRoutine.ts`.
 - **Limite:** os textos de erro são provisórios, até o design. Dados de exemplo só com `EXPO_PUBLIC_USE_SAMPLE_STAYS=true`.
 - **Verificação:** `npx tsc --noEmit` passou; a suíte Jest completa passou com 31 suítes e 263 testes. A validação no Expo Go não foi feita.
 - **Commits / PR:** pendentes.
+
+## 2026-11-30: Completar perfil do Tutor no Mobile (#293)
+- **Objetivo:** implementar o fluxo de completar o perfil do Tutor para liberar a contratação.
+- **Branch:** `feature/293-implementar-a-edicao-de-dados-pessoais-no-mobile`, criada do `develop` após o merge do PR !136 (`f0df472`).
+- **Arquivos:** criada a rota `src/app/perfil/editar.tsx`, o serviço `src/services/tutorProfile.ts`, a validação `src/utils/validateTutorProfile.ts` e os testes `__tests__/validateTutorProfile-test.ts`; alterado `src/app/perfil.tsx` para abrir o completar perfil somente para perfis incompletos.
+- **O que mudou:** formulário completo com nome e e-mail somente leitura, preenchimento de CPF, data de nascimento, telefone, contato de emergência e endereço, validação por campo, integração com o PUT, recarregamento do `/me` após salvar e tratamento do teclado com `KeyboardAvoidingView`.
+- **Navegação após salvar:** o formulário atualiza a sessão e deixa o `useEffect` redirecionar para `/perfil`; não chama `router.back()` em paralelo.
+- **Decisões:** DT-41.
+- **Limite:** o GET `/me` atual não devolve os campos completos do perfil; nesta primeira versão eles começam vazios e precisam ser preenchidos no completar perfil. A edição de perfis completos foi movida para a Sprint 10 pela PO. Nenhum backend foi alterado.
+- **Verificação:** `npx tsc --noEmit`, 27 suítes e 234 testes Jest e `npx expo export --platform web` com 1043 módulos passaram; `git diff --check` passou.
+- **Commits / PR:** PR !148 aberto para a `develop`; a descrição será atualizada para o novo escopo.
+
+## 2026-11-30: Formato de data de nascimento no Mobile
+
+- **Branch:** `bugfix/datapicker`, criada da `develop` (`dd32940`).
+- **O que mudou:** os formulários do Tutor e do pet aceitam `DD/MM/AAAA` com barras automáticas e enviam `AAAA-MM-DD` à API. A edição de pet preenche o campo no formato brasileiro a partir da data salva.
+- **Colagem:** uma data completa colada em `AAAA-MM-DD` é convertida para exibição antes de aplicar a máscara, preservando dia, mês e ano.
+- **Verificação:** teste de edição do pet cobre a exibição da data salva, a rejeição de um dia inválido, o formato enviado e a colagem de uma data ISO. Falta validar a digitação no Expo Go.
+
+## 2026-11-30: Correção do loop de pets com perfil incompleto (Bug #605)
+- **Objetivo:** impedir que o Tutor repita a tentativa de carregar ou cadastrar pets quando o perfil está incompleto e orientar o preenchimento do perfil.
+- **Branch:** `fix/605-cadastrar-pet-fica-em-loop-quando-o-perfil-do-tutor-esta-incompleto`, renomeada localmente a partir da branch da #293.
+- **Arquivos:** alterados `src/app/pets.tsx`, `src/app/pets/cadastro.tsx` e `src/app/perfil.tsx`; criado `__tests__/pets-profile-test.tsx`.
+- **O que mudou:** erros 403 na lista e no cadastro de pets agora mostram "Voltar para o perfil" e usam `router.dismissTo('/perfil')`; "Completar perfil" passou para o primeiro card da seção de conta.
+- **Decisões:** DT-43.
+- **Verificação:** `npx tsc --noEmit`, `npm test -- --runInBand` (30 suítes, 252 testes), `npx expo export --platform web` e `git diff --check` passaram. `npx expo lint` não rodou porque o projeto não possui configuração de ESLint e a instalação foi recusada.
+- **Problemas e soluções:** o botão "Tentar novamente" repetia a chamada 403 e mantinha o Tutor no fluxo; o erro agora oferece retorno direto ao Perfil.
+- **Revisão do PR !158 (Murilo):** a checagem passou de "qualquer 403" para 403 com `code: PROFILE_INCOMPLETE`, num helper compartilhado (`src/utils/isProfileIncompleteError.ts`), para que `ACCOUNT_RESTRICTED` e outros 403 não levem ao perfil. O teste do cadastro tinha a asserção `Tente novamente` (sem efeito) e foi corrigido; entraram testes de 403 `ACCOUNT_RESTRICTED` na lista e no cadastro, que falham com a lógica antiga. Texto da DT-43 corrigido. Verificação: `tsc --noEmit` e 31 suítes com 255 testes passaram.
+- **Ficou pendente:** validar visualmente no Expo Go.
+- **Commits / PR:** commits `b61a208`, `4bf3910` e `db9e98b` enviados; PR !158 aberto para a `develop`, com o Bug #605 vinculado e atualizado após a integração da `develop`.

@@ -360,15 +360,28 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Limite:** a lista de contratações e o histórico do chat ainda usam as implementações provisórias das DT-34 e DT-37. A marcação como lida e o push ficam fora da Sprint 9. Nenhum backend foi alterado.
 
 
-### DT-41: Check-out do Host pela API real, com simulação só em desenvolvimento
+### DT-42: Check-out do Host pela API real, com simulação só em desenvolvimento
 - **Data:** 2026-11-29 · **Task:** #546 · **Status:** Provisória
 - **Decisão:** o check-out usa a API real por padrão: `GET /api/v1/me/host/reservations?status=checked_in` para listar e `PATCH /api/v1/reservations/{id}/check-out` para concluir (#545). Os dados de exemplo só entram com `EXPO_PUBLIC_USE_SAMPLE_STAYS=true` no `.env.local` (documentado no `.env.example`). A lógica fica em `src/services/hostReservations.ts`, e a constante `USE_SAMPLE_STAYS` lê essa variável.
 - **Tela:** o check-out fica em `/hospedagem-ativa`, ligada ao card "Hospedagem ativa" do painel do Anfitrião. A tela de Solicitações (`/reservas`) não mostra hospedagens em andamento.
 - **Testes:** `__tests__/host-check-out-service-test.ts` confere URL, método, parâmetro `status` e as respostas 409, 404 e falha de rede contra o `backendApi` mockado.
 - **Limite:** os textos de erro são provisórios, porque o design não foi entregue.
 
-### DT-42: Check-in do Host na tela de hospedagens ativas
+### DT-41: Completar perfil com os campos ausentes provisórios
+- **Data:** 2026-11-30 · **Task:** #293 · **Status:** Provisória
+- **Decisão:** `/perfil/editar` é o fluxo de completar perfil e só aparece para usuários com `profile.status === 'incomplete'`. O formulário envia o objeto completo exigido por `PUT /api/v1/me/tutor-profile`, valida CPF, maioridade, telefone, contato de emergência e endereço localmente, trata erros por campo e recarrega o `GET /api/v1/me` depois do `204`.
+- **Campos:** nome e e-mail são somente leitura; CPF, data de nascimento, telefone, contato de emergência e endereço são preenchidos no completar perfil. Perfis completos não veem a entrada de edição; a edição fica para a Sprint 10 junto da rota de leitura detalhada.
+- **Teclado:** a tela usa `KeyboardAvoidingView` e `ScrollView` com `keyboardShouldPersistTaps="handled"`, usando `padding` no iOS e `height` no Android.
+- **Limite:** o `GET /me` atual não devolve os campos completos do perfil; por isso o completar perfil começa com os campos ausentes vazios. A edição parcial de perfis completos depende de uma rota de leitura futura. Nenhum backend foi alterado.
+
+### DT-44: Check-in do Host na tela de hospedagens ativas
 - **Data:** 2026-11-29 · **Task:** #537 · **Status:** Provisória
 - **Decisão:** a tela `/hospedagem-ativa` mostra duas listas: `Aguardando check-in` (`GET ...?status=accepted`) e `Em andamento` (`GET ...?status=checked_in`). O botão de check-in (`PATCH /api/v1/reservations/{id}/check-in`, #536) aparece só quando a data de início chegou (`canCheckInOn`, em `src/utils/hostStays.ts`). Telefone e endereço do Tutor aparecem só depois do check-in, porque o back-end só os envia nesse caso.
 - **Rotina:** depois do check-in, a hospedagem em andamento ganha o botão `Registrar rotina`, que abre `/rotina/[id]` (#539, `POST /api/v1/reservations/{id}/activities`). Atividades, alimentação e comportamento são obrigatórios; passeio e banho, opcionais; a medicação aparece só quando a solicitação informou medicamentos, com horário HH:MM de hoje. A tela recebe só o id, o nome do pet e um sinal de medicação.
 - **Limite:** os textos de erro do check-in e da rotina são provisórios, até o design.
+
+### DT-43: Erro de pets com perfil incompleto volta ao Perfil
+- **Data:** 2026-11-30 · **Task:** Bug #605 · **Status:** Aceita
+- **Decisão:** respostas 403 com `code: PROFILE_INCOMPLETE` ao carregar a lista ou cadastrar um pet exibem somente o botão "Voltar para o perfil", que usa `router.dismissTo('/perfil')`. A checagem fica em `src/utils/isProfileIncompleteError.ts`, usada por `pets.tsx` e `pets/cadastro.tsx`. O item "Completar perfil" aparece como o primeiro card da seção de conta.
+- **Motivo:** tentar novamente repete a chamada bloqueada e prendia o Tutor em um loop entre a tela de pets e o erro. Checar o código evita mandar ao perfil quem recebe 403 por outro motivo, como `ACCOUNT_RESTRICTED` (conta bloqueada ou suspensa), que mantém o comportamento anterior.
+- **Limite:** o código vem do contrato do backend (`pet-policy.js`, `openapi.yaml`). Nenhum backend foi alterado.

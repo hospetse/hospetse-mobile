@@ -2,14 +2,16 @@
 
 Lista viva. Mova os itens entre as seções conforme o estado real, e apague da seção **Concluído** o que tiver mais de duas tasks (o histórico fica no `LOG_DESENVOLVIMENTO.md`).
 
-> Última atualização: 2026-11-29
+> Última atualização: 2026-11-30
 
 ## Próxima atividade recomendada
-1. **#556:** validar a lista de notificações no Expo Go e acompanhar a revisão do PR !136.
+1. **#293:** validar o completar perfil no Expo Go e acompanhar a revisão do PR !148.
 
 ## Em andamento
-- **#546 (check-out):** PR 151 aberto para a `develop`, aguardando revisão. Tela `/hospedagem-ativa`, com simulação por padrão (DT-41). Falta o design dos erros e validar no Expo Go.
-- **#537 (check-in):** implementado na branch `feature/537-...` (DT-42). Falta validar no Expo Go e abrir o PR. A tela de registro de rotina também está feita (`/rotina/[id]`).
+- **#293:** PR !148 atualizado para completar perfil; falta validação visual no Expo Go e revisão.
+- **Bug #605:** PR !158 aberto (ajustes da revisão do Murilo aplicados) com a correção na branch `fix/605-cadastrar-pet-fica-em-loop-quando-o-perfil-do-tutor-esta-incompleto`; falta validar visualmente no Expo Go.
+- **#546 (check-out):** PR 151 aberto para a `develop`, aguardando revisão final. A API real é o padrão; dados de exemplo só com `EXPO_PUBLIC_USE_SAMPLE_STAYS=true`.
+- **#537 (check-in):** PR 153 aberto para a `develop` (DT-44). Falta validar no Expo Go. A tela de registro de rotina também está feita (`/rotina/[id]`).
 - **#556:** PR !136 aberto para a `develop`; falta validação visual no Expo Go e revisão.
 
 ## Pendente

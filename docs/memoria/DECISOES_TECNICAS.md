@@ -374,7 +374,18 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Teclado:** a tela usa `KeyboardAvoidingView` e `ScrollView` com `keyboardShouldPersistTaps="handled"`, usando `padding` no iOS e `height` no Android.
 - **Limite:** o `GET /me` atual não devolve os campos completos do perfil; por isso o completar perfil começa com os campos ausentes vazios. A edição parcial de perfis completos depende de uma rota de leitura futura. Nenhum backend foi alterado.
 
-### DT-43: Rotina diária do Host com passeio e banho por interruptor
+### DT-43: Erro de pets com perfil incompleto volta ao Perfil
+- **Data:** 2026-11-30 · **Task:** Bug #605 · **Status:** Aceita
+- **Decisão:** respostas 403 com `code: PROFILE_INCOMPLETE` ao carregar a lista ou cadastrar um pet exibem somente o botão "Voltar para o perfil", que usa `router.dismissTo('/perfil')`. A checagem fica em `src/utils/isProfileIncompleteError.ts`, usada por `pets.tsx` e `pets/cadastro.tsx`. O item "Completar perfil" aparece como o primeiro card da seção de conta.
+- **Motivo:** tentar novamente repete a chamada bloqueada e prendia o Tutor em um loop entre a tela de pets e o erro. Checar o código evita mandar ao perfil quem recebe 403 por outro motivo, como `ACCOUNT_RESTRICTED` (conta bloqueada ou suspensa), que mantém o comportamento anterior.
+- **Limite:** o código vem do contrato do backend (`pet-policy.js`, `openapi.yaml`). Nenhum backend foi alterado.
+
+### DT-44: Acesso ao Painel do Anfitrião pelo status da API
+- **Data:** 2026-11-30 · **Branch:** `bugfix/painel-de-anfitriao`
+- **Decisão:** o painel só abre com `validationStatus: approved` confirmado em `GET /api/v1/me/host`. O Perfil usa o mesmo contrato para convidar, retomar o rascunho ou acompanhar a análise. O saldo vem do campo `available` de `GET /api/v1/me/provider/balance`.
+- **Limite:** aprovação do cadastro e visibilidade nas buscas têm critérios distintos no backend. O painel apresenta apenas a aprovação e o saldo retornados pelas rotas atuais.
+
+### DT-45: Rotina diária do Host com passeio e banho por interruptor
 - **Data:** 2026-11-30 · **Task:** #540 · **Status:** Provisória
 - **Decisão:** a rotina fica em `/rotina/[id]`, aberta pelo botão "Registrar rotina" do card em `/hospedagem-ativa`. Usa `POST` e `GET /api/v1/reservations/{id}/activities` (#539). O back-end trata passeio e banho como opcionais, porque o serviço não diz o que inclui; no app eles só aparecem quando o Host responde Sim em "Teve passeio?" ou "Teve banho?". A medicação só aparece quando a hospedagem tem `medications`. A hora da medicação é HH:MM de hoje, no fuso do aparelho, escolhida no seletor de hora do sistema (`TimeField`, com `@react-native-community/datetimepicker` 9.2.1, incluso no Expo Go); na web vira texto HH:MM.
 - **Registros de hoje:** o GET devolve a hospedagem inteira; o app filtra pelo dia local de `registeredAt` e agrupa as partes salvas juntas; cada registro fica fechado mostrando a hora e abre ao tocar.

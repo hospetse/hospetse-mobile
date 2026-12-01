@@ -1,4 +1,4 @@
-import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useState } from 'react';
 
 import type {
   HostDocumentType,
@@ -8,9 +8,6 @@ import type {
 } from '../constants/hostRegistration';
 import type { PetSize } from '../constants/search';
 import { useSession } from './SessionContext';
-
-// Situação do cadastro no back-end (draft = ainda é rascunho)
-export type HostValidationStatus = 'draft' | 'pending' | 'approved' | 'rejected';
 
 // Tudo o que o Host preenche nas etapas do cadastro (#326)
 export type HostRegistrationData = {
@@ -37,7 +34,6 @@ export type HostRegistrationData = {
   cpfCnpj: string;
   documents: Partial<Record<HostDocumentType, LocalFile>>;
   // O que o back-end já tem (rascunho retomado)
-  status: HostValidationStatus | null;
   // CPF ou CNPJ mascarado (***4725): o valor inteiro nunca volta do servidor
   savedCpfCnpj: string | null;
   serverPhotos: { id: string; url: string }[];
@@ -67,7 +63,6 @@ export const EMPTY_HOST_REGISTRATION: HostRegistrationData = {
   state: '',
   cpfCnpj: '',
   documents: {},
-  status: null,
   savedCpfCnpj: null,
   serverPhotos: [],
   serverDocumentTypes: [],
@@ -98,7 +93,15 @@ export function HostRegistrationProvider({
   initialData = EMPTY_HOST_REGISTRATION,
 }: HostRegistrationProviderProps) {
   const { currentUser } = useSession();
+  const userId = currentUser?.user.id;
+  const [ownerId, setOwnerId] = useState(userId);
   const [data, setData] = useState<HostRegistrationData>(initialData);
+
+  // Limpa os dados pessoais antes de renderizar o formulário para outra conta.
+  if (ownerId !== userId) {
+    setOwnerId(userId);
+    setData(EMPTY_HOST_REGISTRATION);
+  }
 
   const update = useCallback((changes: Partial<HostRegistrationData>) => {
     setData((current) => ({ ...current, ...changes }));
@@ -114,13 +117,6 @@ export function HostRegistrationProvider({
     });
   }, []);
   const reset = useCallback(() => setData(EMPTY_HOST_REGISTRATION), []);
-
-  // Sem usuário (sair da conta ou sessão expirada), endereço, CPF e fotos não ficam para o próximo login
-  useEffect(() => {
-    if (!currentUser) {
-      reset();
-    }
-  }, [currentUser, reset]);
 
   return (
     <HostRegistrationContext.Provider value={{ data, update, clearServerError, reset }}>

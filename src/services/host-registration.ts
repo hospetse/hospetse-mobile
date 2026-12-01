@@ -3,10 +3,12 @@ import { Platform } from 'react-native';
 
 import type { HostDocumentType, PetSpecies } from '../constants/hostRegistration';
 import type { PetSize } from '../constants/search';
-import type { HostValidationStatus } from '../context/HostRegistrationContext';
 import { backendApi, SessionExpiredError } from './api';
 
 // Cadastro do Host no back-end (#325). Contrato: docs/openapi.yaml do back-end
+
+const HOST_VALIDATION_STATUSES = ['draft', 'pending', 'approved', 'rejected'] as const;
+export type HostValidationStatus = typeof HOST_VALIDATION_STATUSES[number];
 
 export type HostAddressPayload = {
   zipCode: string;
@@ -33,6 +35,7 @@ export type HostDraftInput = {
 export type HostProfile = {
   id: string;
   validationStatus: HostValidationStatus;
+  rejectionReason: string | null;
   providerType: string;
   name: string;
   description: string | null;
@@ -67,6 +70,16 @@ const UPLOAD_TIMEOUT_MS = 60000;
 export async function getHostProfile(): Promise<HostProfile | null> {
   try {
     const { data } = await backendApi.get<HostProfile>('/api/v1/me/host');
+    if (
+      data?.providerType !== 'hotel' ||
+      !HOST_VALIDATION_STATUSES.includes(data.validationStatus) ||
+      !Array.isArray(data.acceptedSpecies) ||
+      !Array.isArray(data.acceptedSizes) ||
+      !Array.isArray(data.documents) ||
+      !Array.isArray(data.photos)
+    ) {
+      throw new Error('Resposta do cadastro de anfitrião inválida');
+    }
     return data;
   } catch (error) {
     if (

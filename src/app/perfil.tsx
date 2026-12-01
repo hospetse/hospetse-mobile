@@ -1,18 +1,22 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BottomTabBar, TabKey } from '../components/BottomTabBar';
 import { Button } from '../components/Button';
+import { HostInviteCard } from '../components/HostInviteCard';
 import { Icon, IconName } from '../components/Icon';
 import { ProfileMenuItem } from '../components/ProfileMenuItem';
 import { SearchFilters, SearchModal } from '../components/SearchModal';
 import { StatusPill } from '../components/StatusPill';
 import { theme } from '../constants/theme';
+import { useHostRegistration } from '../context/HostRegistrationContext';
 import { usePets } from '../context/PetsContext';
 import { useSession } from '../context/SessionContext';
+import { useHostProfile } from '../hooks/useHostProfile';
+import { profileToRegistration, resumeRoutes } from '../utils/hostRegistrationMapping';
 import { toSearchParams } from '../utils/searchParams';
 
 type MenuItem = {
@@ -33,9 +37,18 @@ const MENU_ITEMS: MenuItem[] = [
   { key: 'notificacoes', icon: 'tune', iconBackground: theme.colors.purpleTint, iconColor: theme.colors.purple, title: 'Notificações & Preferências', subtitle: 'Avisos de estadias, fotos diárias' },
 ];
 
+const HOST_ACTIONS = {
+  approved: 'Abrir painel do Anfitrião',
+  draft: 'Continuar cadastro',
+  pending: 'Acompanhar análise',
+  rejected: 'Ver resultado da análise',
+};
+
 export default function PerfilScreen() {
   const { currentUser, logout } = useSession();
   const { pets, loading: petsLoading } = usePets();
+  const { reset, update } = useHostRegistration();
+  const { state: host, retry } = useHostProfile();
   const [searchOpen, setSearchOpen] = useState(false);
   const userName = currentUser?.user?.name || 'Usuário';
   const userEmail = currentUser?.user?.email;
@@ -62,6 +75,22 @@ export default function PerfilScreen() {
   async function handleLogout() {
     await logout();
     router.replace('/');
+  }
+
+  function openHostRegistration() {
+    if (host.status !== 'ready') return;
+    const { profile } = host;
+    if (profile?.validationStatus === 'approved') {
+      router.push('/anfitriao');
+      return;
+    }
+    if (!profile) {
+      reset();
+      router.push('/cadastro-host');
+      return;
+    }
+    if (profile.validationStatus === 'draft') update(profileToRegistration(profile));
+    resumeRoutes(profile).forEach((route) => router.push(route));
   }
 
   return (
@@ -102,20 +131,33 @@ export default function PerfilScreen() {
           <Button icon="arrow_forward" onPress={() => router.push('/pets')} title="Acessar Meus Pets" />
         </View>
 
-        {/* TEMPORÁRIO: atalho de desenvolvimento até existir um caminho real para o painel do Host. Remover depois. */}
-        {__DEV__ ? (
+        {host.status === 'loading' ? (
+          <ActivityIndicator accessibilityLabel="Consultando cadastro de anfitrião" color={theme.colors.button} />
+        ) : null}
+        {host.status === 'error' ? (
+          <View style={styles.card}>
+            <Text style={styles.cardSubtitle}>Não foi possível consultar o cadastro de anfitrião.</Text>
+            <Button onPress={retry} title="Tentar novamente" />
+          </View>
+        ) : null}
+        {host.status === 'ready' && !host.profile ? <HostInviteCard onPress={openHostRegistration} /> : null}
+        {host.status === 'ready' && host.profile ? (
           <View style={styles.card}>
             <View style={styles.cardHeader}>
-              <View style={styles.texts}><Text style={styles.cardTitle}>Painel do Anfitrião</Text></View>
+              <View style={styles.texts}>
+                <Text style={styles.cardTitle}>
+                  {host.profile.validationStatus === 'approved' ? 'Painel do Anfitrião' : 'Cadastro de Anfitrião'}
+                </Text>
+              </View>
             </View>
-            <Button icon="arrow_forward" onPress={() => router.push('/anfitriao')} title="Abrir painel do Anfitrião" />
+            <Button icon="arrow_forward" onPress={openHostRegistration} title={HOST_ACTIONS[host.profile.validationStatus]} />
           </View>
         ) : null}
 
         <View style={styles.section}>
           <View style={styles.sectionHeader}><Text accessibilityRole="header" style={styles.sectionLabel}>MINHA CONTA</Text><Text style={styles.sectionHint}>Preferências & Dados</Text></View>
           <View style={[styles.card, styles.menuCard]}>
-            {(isProfileIncomplete ? [...MENU_ITEMS, profileItem] : MENU_ITEMS).map((item, index) => (
+            {(isProfileIncomplete ? [profileItem, ...MENU_ITEMS] : MENU_ITEMS).map((item, index) => (
               <View key={item.key} style={index > 0 ? styles.menuDivider : undefined}>
                 <ProfileMenuItem badge={item.badge} icon={item.icon} iconBackground={item.iconBackground} iconColor={item.iconColor} onPress={item.onPress} subtitle={item.subtitle} title={item.title} />
               </View>

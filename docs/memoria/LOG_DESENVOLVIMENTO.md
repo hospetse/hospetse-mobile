@@ -577,3 +577,12 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Decisões:** DT-46.
 - **Verificação:** `npx tsc --noEmit` passou; 34 suítes e 273 testes Jest passaram (já com a develop do PR 156); aviso conferido na web com `EXPO_PUBLIC_USE_SAMPLE_PENALTIES=true`. Contrato da #582 não existe no back-end; integração real não testada.
 - **Commits / PR:** ver o PR da #417. A integração final do aviso e das mensagens de conta depende da #582.
+
+## 2026-11-30: Pagamento e Minhas contratações pela API real (Bug #623)
+- **Branch:** `fix/623-pagamento-no-mobile-simula-aprovacao-sem-chamar-o-back-end`, mesmo nome no mobile e no back-end.
+- **Arquivos:** alterados `src/services/tutorPayments.ts`, `src/services/tutorReservations.ts`, `src/app/pagamento/[id].tsx`, `src/services/serviceRequests.ts`, `src/services/tutorConversations.ts` e a aba Reservas em `home.tsx`, `perfil.tsx`, `resultados.tsx` e `acompanhamento/[id].tsx`; criados `src/utils/reservationsTab.ts`, `test-utils/reservations.ts`, `__tests__/tutor-reservations-service-test.ts` e `__tests__/reservations-tab-test.ts`.
+- **Back-end:** `GET /api/v1/me/contracts` passou a devolver `provider.city` e `provider.pictureUrl` (PR do back-end da #623).
+- **Decisões:** DT-47.
+- **Verificação:** `npx tsc --noEmit` passou; 43 suítes e 331 testes Jest passaram. Fluxo testado pelo Lucas nos simuladores iOS contra o Railway: `tutor.completo@hospetse.dev` pediu reserva no Hotel Aberto, `host.aberto@hospetse.dev` aceitou, o pagamento com `4242…` aprovou e o webhook confirmou a contratação; pagamento repetido conferido no App (409, uma única cobrança no Stripe). Recusa (`pm_card_chargeDeclined`) e idempotência conferidas direto na API.
+- **Problemas e soluções:** o webhook não chegava porque o endpoint tinha sido criado fora do modo de teste do Stripe; recriado no modo de teste com o `STRIPE_WEBHOOK_SECRET` no Railway. A chave `sk_test` do Railway também foi trocada.
+- **Commits / PR:** ver o PR da #623.

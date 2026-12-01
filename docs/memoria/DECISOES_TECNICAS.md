@@ -376,6 +376,6 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 
 ### DT-43: Erro de pets com perfil incompleto volta ao Perfil
 - **Data:** 2026-11-30 · **Task:** Bug #605 · **Status:** Aceita
-- **Decisão:** respostas 403 ao carregar a lista ou cadastrar um pet quando o perfil do Tutor está incompleto exibem somente o botão "Voltar para o perfil", que usa `router.dismissTo('/perfil')`. O item "Completar perfil" aparece como o primeiro card da seção de conta.
-- **Motivo:** tentar novamente repete a chamada bloqueada e prendia o Tutor em um loop entre a tela de pets e o erro.
-- **Limite:** o ID do bug deve ser associado quando o item for criado. Nenhum backend foi alterado.
+- **Decisão:** respostas 403 com `code: PROFILE_INCOMPLETE` ao carregar a lista ou cadastrar um pet exibem somente o botão "Voltar para o perfil", que usa `router.dismissTo('/perfil')`. A checagem fica em `src/utils/isProfileIncompleteError.ts`, usada por `pets.tsx` e `pets/cadastro.tsx`. O item "Completar perfil" aparece como o primeiro card da seção de conta.
+- **Motivo:** tentar novamente repete a chamada bloqueada e prendia o Tutor em um loop entre a tela de pets e o erro. Checar o código evita mandar ao perfil quem recebe 403 por outro motivo, como `ACCOUNT_RESTRICTED` (conta bloqueada ou suspensa), que mantém o comportamento anterior.
+- **Limite:** o código vem do contrato do backend (`pet-policy.js`, `openapi.yaml`). Nenhum backend foi alterado.

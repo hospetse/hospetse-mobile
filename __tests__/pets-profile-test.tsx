@@ -6,6 +6,7 @@ import PetRegistrationScreen from '../src/app/pets/cadastro';
 import PetsScreen from '../src/app/pets';
 import { usePets } from '../src/context/PetsContext';
 import { useSession } from '../src/context/SessionContext';
+import { apiError } from '../test-utils/http';
 
 jest.mock('expo-router', () => ({
   router: {
@@ -34,7 +35,8 @@ jest.mock('../src/context/SessionContext', () => ({
 
 const mockedPets = usePets as jest.Mock;
 const mockedSession = useSession as jest.Mock;
-const profileIncompleteError = { isAxiosError: true, response: { status: 403 } };
+const profileIncompleteError = apiError(403, 'PROFILE_INCOMPLETE');
+const accountRestrictedError = apiError(403, 'ACCOUNT_RESTRICTED');
 
 function configurePets(overrides = {}) {
   mockedPets.mockReturnValue({
@@ -90,11 +92,42 @@ describe('fluxo de pet com perfil incompleto', () => {
     await user.press(screen.getByRole('button', { name: 'Salvar pet' }));
 
     expect(await screen.findByRole('button', { name: 'Voltar para o perfil' })).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Tente novamente' })).toBeNull();
+    expect(screen.getByText('Complete seu perfil de Tutor antes de cadastrar um pet.')).toBeOnTheScreen();
 
     await user.press(screen.getByRole('button', { name: 'Voltar para o perfil' }));
 
     expect(router.dismissTo).toHaveBeenCalledWith('/perfil');
+  });
+
+  test('403 de conta restrita na lista mantém a nova tentativa e não manda ao perfil', async () => {
+    const refresh = jest.fn().mockResolvedValue([]);
+    configurePets({ error: accountRestrictedError, refresh });
+    const user = userEvent.setup();
+
+    await render(<PetsScreen />);
+
+    expect(screen.queryByRole('button', { name: 'Voltar para o perfil' })).toBeNull();
+    expect(screen.queryByText('Complete seu perfil de Tutor antes de cadastrar seus pets.')).toBeNull();
+
+    await user.press(screen.getByRole('button', { name: 'Tentar novamente' }));
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(router.dismissTo).not.toHaveBeenCalled();
+  });
+
+  test('403 de conta restrita no cadastro não manda ao perfil', async () => {
+    const addPet = jest.fn().mockRejectedValue(accountRestrictedError);
+    configurePets({ addPet });
+    const user = userEvent.setup();
+
+    await render(<PetRegistrationScreen />);
+    fireEvent.changeText(screen.getByLabelText('Nome do pet'), 'Rex');
+    await user.press(screen.getByRole('radio', { name: 'Cão' }));
+    await user.press(screen.getByRole('button', { name: 'Salvar pet' }));
+
+    expect(await screen.findByText('Não foi possível cadastrar este pet agora. Tente novamente.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Voltar para o perfil' })).toBeNull();
+    expect(screen.queryByText('Complete seu perfil de Tutor antes de cadastrar um pet.')).toBeNull();
   });
 });
 

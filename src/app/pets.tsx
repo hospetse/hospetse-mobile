@@ -11,9 +11,10 @@ import { Skeleton } from '../components/Skeleton';
 import { TutorPetCard } from '../components/TutorPetCard';
 import { theme } from '../constants/theme';
 import { usePets } from '../context/PetsContext';
+import { isProfileIncompleteError } from '../utils/isProfileIncompleteError';
 
 function listErrorMessage(error: unknown): string {
-  if (axios.isAxiosError(error) && error.response?.status === 403) {
+  if (isProfileIncompleteError(error)) {
     return 'Complete seu perfil de Tutor antes de cadastrar seus pets.';
   }
   if (!axios.isAxiosError(error) || !error.response) {
@@ -26,7 +27,7 @@ export default function PetsScreen() {
   const { pets, loading, error, refresh, removePet } = usePets();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<unknown | null>(null);
-  const profileIncomplete = axios.isAxiosError(error) && error.response?.status === 403;
+  const profileIncomplete = isProfileIncompleteError(error);
 
   function confirmDelete(petId: string, petName: string) {
     Alert.alert('Excluir pet?', `O cadastro de ${petName} será removido da sua lista.`, [

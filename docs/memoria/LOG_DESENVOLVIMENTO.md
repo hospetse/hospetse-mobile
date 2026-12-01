@@ -540,5 +540,6 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Decisões:** DT-43.
 - **Verificação:** `npx tsc --noEmit`, `npm test -- --runInBand` (30 suítes, 252 testes), `npx expo export --platform web` e `git diff --check` passaram. `npx expo lint` não rodou porque o projeto não possui configuração de ESLint e a instalação foi recusada.
 - **Problemas e soluções:** o botão "Tentar novamente" repetia a chamada 403 e mantinha o Tutor no fluxo; o erro agora oferece retorno direto ao Perfil.
+- **Revisão do PR !158 (Murilo):** a checagem passou de "qualquer 403" para 403 com `code: PROFILE_INCOMPLETE`, num helper compartilhado (`src/utils/isProfileIncompleteError.ts`), para que `ACCOUNT_RESTRICTED` e outros 403 não levem ao perfil. O teste do cadastro tinha a asserção `Tente novamente` (sem efeito) e foi corrigido; entraram testes de 403 `ACCOUNT_RESTRICTED` na lista e no cadastro, que falham com a lógica antiga. Texto da DT-43 corrigido. Verificação: `tsc --noEmit` e 31 suítes com 255 testes passaram.
 - **Ficou pendente:** validar visualmente no Expo Go.
 - **Commits / PR:** commits `b61a208`, `4bf3910` e `db9e98b` enviados; PR !158 aberto para a `develop`, com o Bug #605 vinculado e atualizado após a integração da `develop`.

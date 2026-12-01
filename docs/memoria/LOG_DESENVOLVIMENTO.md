@@ -514,6 +514,17 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Verificação:** `npx tsc --noEmit` passou; a suíte Jest completa passou com 28 suítes e 246 testes. A validação no Expo Go e no navegador ainda não foi feita pelo time.
 - **Commits / PR:** nenhum commit ainda.
 
+## 2026-11-29: Check-in da hospedagem no Mobile (#537)
+- **Objetivo:** implementar o check-in do Host na hospedagem confirmada, a partir da data de início.
+- **Branch:** `feature/537-implementar-o-check-in-da-hospedagem-no-mobile`, criada da `develop` depois do merge do PR 151 (`08e78e4`).
+- **Arquivos:** alterados `src/app/hospedagem-ativa.tsx` (duas seções e confirmação do check-in), `src/components/HostStayCard.tsx` (botão de check-in e contato do Tutor), `src/services/hostReservations.ts` (lista de aceitas, check-in e erros) e criados `src/utils/hostStays.ts`, `src/constants/sampleHostStays.ts` (agora com a hospedagem confirmada), e os testes `__tests__/host-check-in-test.tsx`, `host-check-in-service-test.ts`, `host-stays-utils-test.ts` e `host-check-out-test.tsx` (ajustado).
+- **O que mudou:** a hospedagem confirmada aparece em `Aguardando check-in`; o botão só aparece na data de início; depois da confirmação ela passa para `Em andamento` com telefone e endereço do Tutor.
+- **Decisões:** DT-44.
+- **Rotina:** criada a tela `/rotina/[id]` (registro simples da rotina do dia, #539), acessada pelo botão `Registrar rotina` das hospedagens em andamento. Validação em `src/utils/hostRoutine.ts`.
+- **Limite:** os textos de erro são provisórios, até o design. Dados de exemplo só com `EXPO_PUBLIC_USE_SAMPLE_STAYS=true`.
+- **Verificação:** `npx tsc --noEmit` passou; a suíte Jest completa passou com 31 suítes e 263 testes. A validação no Expo Go não foi feita.
+- **Commits / PR:** pendentes.
+
 ## 2026-11-30: Completar perfil do Tutor no Mobile (#293)
 - **Objetivo:** implementar o fluxo de completar o perfil do Tutor para liberar a contratação.
 - **Branch:** `feature/293-implementar-a-edicao-de-dados-pessoais-no-mobile`, criada do `develop` após o merge do PR !136 (`f0df472`).

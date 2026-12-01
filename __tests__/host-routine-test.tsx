@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import RoutineScreen from '../src/app/rotina/[id]';
-import { SAMPLE_IN_PROGRESS_STAYS } from '../src/constants/sampleHostStays';
+import type { HostStay } from '../src/services/hostReservations';
 import { listInProgressHostStays } from '../src/services/hostReservations';
 import { createRoutineRecord, listRoutineItems } from '../src/services/hostRoutine';
 import { apiError } from '../test-utils/http';
@@ -25,13 +25,39 @@ jest.mock('../src/services/hostRoutine', () => ({
   createRoutineRecord: jest.fn(),
 }));
 
+// Hospedagens em andamento: uma sem medicação e outra com
+const IN_PROGRESS_STAYS: HostStay[] = [
+  {
+    id: 'sample-stay-1',
+    status: 'checked_in',
+    startDate: '2026-12-10',
+    endDate: '2026-12-14',
+    totalValue: 480,
+    checkedInAt: '2026-12-10T12:00:00.000Z',
+    medications: null,
+    tutor: { name: 'Carlos Mendes' },
+    pet: { name: 'Thor', species: 'dog', size: 'medium', breed: 'Labrador' },
+  },
+  {
+    id: 'sample-stay-2',
+    status: 'checked_in',
+    startDate: '2026-11-29',
+    endDate: '2026-12-03',
+    totalValue: 360,
+    checkedInAt: '2026-11-29T12:00:00.000Z',
+    medications: 'Vermífugo, 1 comprimido às 8h',
+    tutor: { name: 'Ana Souza' },
+    pet: { name: 'Mel', species: 'cat', size: 'small', breed: 'SRD' },
+  },
+];
+
 const mockedStays = listInProgressHostStays as jest.Mock;
 const mockedList = listRoutineItems as jest.Mock;
 const mockedCreate = createRoutineRecord as jest.Mock;
 
 async function renderScreen(id = 'sample-stay-1') {
   mockParams.id = id;
-  mockedStays.mockResolvedValue(SAMPLE_IN_PROGRESS_STAYS);
+  mockedStays.mockResolvedValue(IN_PROGRESS_STAYS);
   mockedList.mockResolvedValue([]);
   await render(<RoutineScreen />);
   await screen.findByRole('header', { name: 'Rotina do dia' });

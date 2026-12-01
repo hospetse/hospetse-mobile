@@ -75,7 +75,7 @@ export default function RoutineScreen() {
   async function save() {
     if (!stay) return;
     const now = new Date();
-    const found = validateRoutine(values, { medicationRequired, checkedInAt: stay.checkedInAt }, now);
+    const found = validateRoutine(values, { medicationRequired, checkedInAt: stay.checkedInAt ?? stay.startDate }, now);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     setSaving(true);

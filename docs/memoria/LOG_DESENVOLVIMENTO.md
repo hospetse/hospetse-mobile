@@ -588,3 +588,64 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Verificação:** `npx tsc --noEmit` passou; 43 suítes e 340 testes Jest passaram. Fluxo testado pelo Lucas nos simuladores iOS contra o Railway: `tutor.completo@hospetse.dev` pediu reserva no Hotel Aberto, `host.aberto@hospetse.dev` aceitou, o pagamento com `4242…` aprovou e o webhook confirmou a contratação; pagamento repetido conferido no App (409, uma única cobrança no Stripe). Recusa (`pm_card_chargeDeclined`) e idempotência conferidas direto na API.
 - **Problemas e soluções:** o webhook não chegava porque o endpoint tinha sido criado fora do modo de teste do Stripe; recriado no modo de teste com o `STRIPE_WEBHOOK_SECRET` no Railway. A chave `sk_test` do Railway também foi trocada.
 - **Commits / PR:** ver o PR da #623.
+## 2026-11-30: Cards da Home com dados reais
+- **Objetivo:** trocar os cards fixos da Home (que abriam um id inexistente) por ofertas reais da API.
+- **Branch:** `fix/home-dados-reais`, criada de `origin/develop` (`4ae8048`). O nome não segue o padrão com ID porque a task ainda não existe; renomear quando for criada.
+- **Arquivos:** alterados `src/app/home.tsx` e `__tests__/home-test.tsx` (mock de `searchHosts`); criado `src/utils/popularHosts.ts`.
+- **O que mudou:** a Home busca `GET /api/v1/hosts/search` sem filtros, mostra as ofertas e "Mais populares" (nota e avaliações), abre `/host/{hostId}` real e trata carregamento, erro com "Tentar de novo" e lista vazia. Título da seção passou para "disponíveis".
+- **Decisões:** DT-50 (a DT-05 foi substituída em parte).
+- **Limite:** Pet-Sitter e Pet-Walker ainda mostram as ofertas de hotel; ficam para depois do PR, quando o banco tiver esses prestadores. Avatar e cidade do cabeçalho continuam de exemplo. Nenhum backend foi alterado.
+- **Verificação:** `npx tsc --noEmit` passou; suíte Jest completa passou com 30 suítes e 250 testes. Seis cenários da Home (dados da API, ordem de popular, `hostId` no toque, carregamento, erro com nova tentativa e lista vazia) foram verificados com um teste temporário, removido depois. Não testei contra a API real nem no Expo Go.
+- **Commits / PR:** nenhum commit ainda.
+## 2026-11-30: Saída do aviso de perfil no login
+- **Branch:** `fix/home-dados-reais` (mesma da Home, a pedido; separar se a task pedir).
+- **Problema:** depois do login, se o `GET /me` falhava, o aviso "Não foi possível carregar seu perfil" só tinha "Tentar novamente". Com a falha repetida, o aviso voltava sem parar, e o voltar do Android também tentava de novo.
+- **O que mudou:** `ErrorModal` ganhou a segunda opção opcional (`secondaryButtonTitle` e `onSecondary`), que também responde ao voltar do Android. O login usa "Voltar ao login", que fecha o aviso e chama o `logout` da sessão (apaga os tokens). As outras telas não mudaram.
+- **Verificação:** `npx tsc --noEmit` e a suíte Jest completa (30 suítes, 250 testes) passaram. A saída, a falha repetida e o aviso de senha errada sem a segunda opção foram verificados com um teste temporário, removido depois. Falta testar no Expo Go.
+- **Limite:** a causa da falha do `/me` não foi investigada aqui. A `codigo.tsx` tem o mesmo aviso só com "Tentar novamente".
+## 2026-11-30: Serviço da busca de cuidadores
+- **Branch:** `fix/home-dados-reais`.
+- **O que mudou:** criado `src/services/careProviders.ts` com `searchCareProviders` (`GET /api/v1/providers/search`), que envia `providerType`, `city` (sem o estado), `page` e `pageSize` 50 e, só quando têm valor, `neighborhood`, `petId` e `maxPrice`. Valida que a resposta tem `items` e `total`.
+- **Limite:** nenhuma tela usa o serviço ainda. A API exige cidade e não devolve foto nem nota. A cidade dos cuidadores populados no banco não foi informada.
+- **Verificação:** URL, parâmetros, resposta inválida e erro verificados com um teste temporário (4 casos), removido depois; `npx tsc --noEmit` e a suíte completa (30 suítes, 250 testes) passaram. Não testado contra a API real.
+## 2026-11-30: Pet Sitter e Pet Walker na Home
+- **Branch:** `fix/home-dados-reais`.
+- **O que mudou:** os chips Pet-Sitter e Pet-Walker chamam `searchCareProviders` com a cidade fixa São Paulo, informada pelo back-end como a cidade dos cuidadores de teste. Pet-Hotel continua em `/hosts/search`. Criado `src/utils/homeOffers.ts`, que converte hotel e cuidador para o mesmo formato de card; `popularHosts.ts` ficou só com a ordenação. `PetCard` ganhou `priceUnit` (padrão "/diário"), `rating` nulo esconde o selo e `onPress` ficou opcional.
+- **Decisões:** DT-50 atualizada.
+- **Limite:** os cards de cuidador não abrem detalhe nem têm foto ou nota. A cidade é fixa.
+- **Verificação:** cinco cenários (hotel sem chamar cuidadores, sitter em São Paulo, walker e volta ao hotel, lista vazia e erro com nova tentativa) verificados com um teste temporário, removido depois; `npx tsc --noEmit` e a suíte completa (30 suítes, 250 testes) passaram. Não testado contra a API real.
+## 2026-11-30: Detalhe de Pet Sitter e Pet Walker
+- **Branch:** `fix/home-dados-reais`.
+- **O que mudou:** `src/services/hosts.ts` ganhou o detalhe de cuidador (`GET /api/v1/providers/{id}`), usado quando `/hosts/{id}` responde 404, e a conversão `careToHostDetails`. A tela `src/app/host/[id].tsx` mostra preço por visita ou passeio, a seção "Serviço" e a "Área de atendimento", e esconde as seções sem itens. Os cards de cuidador da Home abrem `/host/{providerId}`. O teste do 404 em `__tests__/host-details-test.tsx` passou a esperar "Não encontrado".
+- **Decisões:** DT-51.
+- **Verificação:** walker, sitter, hotel sem mudança e erro 500 sem nova tentativa verificados com um teste temporário (4 casos), removido depois; `npx tsc --noEmit` e a suíte completa (30 suítes, 250 testes) passaram. Não testado contra a API real nem no Expo Go.
+## 2026-11-30: Solicitar serviço sem perfil de Tutor
+- **Branch:** `fix/home-dados-reais`.
+- **Problema:** em `solicitar-servico/[id].tsx`, quando `GET /me/pets` respondia 403 `PROFILE_INCOMPLETE` (conta sem Tutor, como a admin), a tela dizia "Não foi possível carregar os dados do prestador" e oferecia "Tentar de novo", que falhava sempre.
+- **O que mudou:** novo estado `profile-incomplete`, identificado por `toServiceRequestError`. A tela mostra "Complete seu perfil de Tutor para solicitar um serviço", com "Completar perfil" (`/perfil/editar`) e "Voltar". Os outros erros não mudaram.
+- **Verificação:** os dois casos verificados com um teste temporário, removido depois; `npx tsc --noEmit` e a suíte completa (30 suítes, 250 testes) passaram. Falta testar no app.
+- **Limite:** se a conta tiver `profileStatus` completo sem Tutor (dado inconsistente), `/perfil/editar` volta para `/perfil`.
+## 2026-11-30: Listas da Home em FlatList
+- **Branch:** `fix/home-dados-reais`.
+- **O que mudou:** as duas listas horizontais de cards da Home (ofertas e "Mais populares") passaram de `ScrollView` com `.map()` para `FlatList` horizontal, com `data`, `renderItem` e `keyExtractor` (`offer.key`, o id do serviço). Estilos e comportamento iguais. A rolagem vertical da tela continua num `ScrollView`.
+- **Verificação:** ordem e limite de 10 cards nas duas listas, toque no hotel e no walker verificados com um teste temporário, removido depois; `npx tsc --noEmit` e a suíte completa (30 suítes, 250 testes) passaram.
+## 2026-11-30: Preço real na solicitação de visita e passeio
+- **Branch:** `fix/home-dados-reais`.
+- **O que mudou:** `solicitar-servico/[id].tsx` deixou de usar os preços fixos (R$ 50 passeio, R$ 70 visita) e usa `lowestPrice(provider)`, o preço do serviço que vem do detalhe do prestador. Sem serviço ativo, o total mostra "Indisponível" e o envio não acontece. O teste existente passou a esperar o preço do prestador do fixture (R$ 50,00).
+- **Verificação:** preço de um walker e prestador sem serviço verificados com um teste temporário, removido depois; `npx tsc --noEmit` e a suíte completa (30 suítes, 250 testes) passaram.
+- **Pendente:** o envio continua simulado. O `POST /api/v1/service-requests` exige endereço estruturado na área de atendimento, `endTime` na visita, medicamentos em lista estruturada e `Idempotency-Key`; o formulário atual não coleta esses dados.
+## 2026-11-30: Solicitação real de visita e passeio
+- **Branch:** `fix/home-dados-reais`, já atualizada com a `develop` até o PR !159.
+- **O que mudou:** `src/services/serviceRequests.ts` troca a gravação simulada pelo `POST /api/v1/service-requests`. `solicitar-servico/[id].tsx` ganhou o endereço em campos, a duração da visita e o medicamento em campos. Criado `src/utils/serviceRequestForm.ts`. `__tests__/service-request-test.tsx` foi atualizado: endereço completo, corpo do POST da visita, passeio sem `endTime` e os códigos reais de erro.
+- **Decisões:** DT-52.
+- **Verificação:** cuidador com e sem medicação, cidade do prestador, `serviceId` real, erro de área e 409 verificados com um teste temporário (4 casos), removido depois; `npx tsc --noEmit` e a suíte completa (41 suítes, 323 testes) passaram. Não testado contra a API real.
+## 2026-11-30: Fotos dos cards da Home
+- **Branch:** `fix/home-dados-reais`.
+- **Problema:** os cards de Pet Sitter e Pet Walker nunca tinham foto, porque `GET /providers/search` não manda imagem. Os cards de hotel usam a foto de perfil (`pictureUrl`) da busca; hotel sem foto de perfil ficava cinza mesmo com galeria, enquanto o detalhe mostrava a capa (`photos[0] ?? pictureUrl`).
+- **O que mudou:** a Home, depois de carregar as listas, busca o detalhe (`/hosts/{id}` ou `/providers/{id}`) só dos cards sem foto, uma vez por prestador, com `getProviderPicture` em `src/services/hosts.ts`, e usa a mesma capa do detalhe. Falha nessa busca deixa o card com o fundo neutro. `src/utils/homeOffers.ts` ganhou `providerId`, `kind`, `offersWithoutImage` e `withPictures`.
+- **Verificação:** hotel com e sem foto de perfil, walker com foto, sem foto e com erro verificados com um teste temporário, removido depois; `npx tsc --noEmit` e a suíte completa (41 suítes, 323 testes) passaram. Não testado contra a API real.
+- **Limite:** uma requisição a mais por card sem foto. O certo é a busca de cuidadores devolver `pictureUrl`: pedir ao back-end.
+## 2026-11-30: Integração com o PR !162 antes do PR da Home
+- **Branch:** `fix/home-dados-reais`, atualizada com a `develop` até o PR !162 (#623).
+- **Conflitos resolvidos:** em `serviceRequests.ts` ficou o `POST` real, sem a lista simulada, porque Minhas contratações já lê `GET /api/v1/me/contracts` (DT-47). Em `solicitar-servico/[id].tsx` ficou a tela de perfil incompleto do #623 (`isProfileIncompleteError`, "Cadastro incompleto") no lugar da nossa, e o formulário novo do endereço, da duração e do medicamento. As DTs desta branch foram renumeradas para DT-50, DT-51 e DT-52, porque a `develop` já usava a DT-47.
+- **Verificação:** `npx tsc --noEmit` e a suíte completa (43 suítes, 341 testes) passaram.

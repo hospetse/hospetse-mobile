@@ -157,11 +157,12 @@ describe('Tela de detalhe do Host', () => {
       params: { id: HOST_ID, service: 'Pet Sitter' },
     });
   });
-  test('404 mostra "Hospedagem não encontrada" e volta', async () => {
+  // 404 em /hosts/{id} e em /providers/{id}: o id não é de hotel nem de cuidador
+  test('404 mostra "Não encontrado" e volta', async () => {
     mockedGet.mockRejectedValue(httpError(404));
     const user = await renderScreen({ id: HOST_ID });
 
-    expect(await screen.findByText('Hospedagem não encontrada')).toBeOnTheScreen();
+    expect(await screen.findByText('Não encontrado')).toBeOnTheScreen();
     await user.press(screen.getByRole('button', { name: 'Voltar' }));
     expect(router.back).toHaveBeenCalled();
   });

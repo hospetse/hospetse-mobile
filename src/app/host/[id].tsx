@@ -20,6 +20,7 @@ import { RoutineModal } from '../../components/RoutineModal';
 import { Skeleton } from '../../components/Skeleton';
 import { theme } from '../../constants/theme';
 import {
+  formatCareArea,
   formatHostLocation,
   getHostPage,
   HostNotFoundError,
@@ -105,12 +106,12 @@ export default function HostDetailsScreen() {
     return (
       <View style={[styles.screen, styles.message]}>
         <Text accessibilityRole="header" style={styles.messageTitle}>
-          {state === 'not-found' ? 'Hospedagem não encontrada' : 'Algo deu errado'}
+          {state === 'not-found' ? 'Não encontrado' : 'Algo deu errado'}
         </Text>
         <Text style={styles.messageText}>
           {state === 'not-found'
-            ? 'Essa hospedagem não está mais disponível.'
-            : 'Não foi possível carregar a hospedagem. Tente de novo.'}
+            ? 'Esse serviço não está mais disponível.'
+            : 'Não foi possível carregar os detalhes. Tente de novo.'}
         </Text>
         <Button onPress={() => router.back()} title="Voltar" />
       </View>
@@ -139,6 +140,16 @@ export default function HostDetailsScreen() {
         ? 'Pet Sitter'
         : null;
   const isVisitOrWalk = requestedService !== null;
+  const isWalker = host.providerType === 'pet_walker';
+  const priceUnit = isVisitOrWalk ? (isWalker ? '/ passeio' : '/ visita') : '/ noite';
+  const care = host.care;
+  // Denúncia do perfil (#417): só com o users.id do Host, que é o alvo aceito pelo POST /api/v1/reports
+  const reportLink =
+    host.userId || USE_SAMPLE_PENALTIES ? (
+      <TouchableOpacity accessibilityRole="button" onPress={() => setShowReport(true)} style={styles.readMore}>
+        <Text style={styles.reportLink}>Denunciar este perfil</Text>
+      </TouchableOpacity>
+    ) : null;
   const searchContext = {
     id: host.id,
     ...(checkIn ? { checkIn } : {}),
@@ -189,7 +200,7 @@ export default function HostDetailsScreen() {
             {price !== null ? (
               <View style={styles.priceBox}>
                 <Text style={styles.price}>R$ {price}</Text>
-                <Text style={styles.priceUnit}>/ noite</Text>
+                <Text style={styles.priceUnit}>{priceUnit}</Text>
               </View>
             ) : null}
           </View>
@@ -204,30 +215,45 @@ export default function HostDetailsScreen() {
           </View>
         </View>
 
-        <View style={[styles.section, styles.divider]}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Comodidades</Text>
-            <TouchableOpacity accessibilityRole="button">
-              <Text style={styles.link}>Ver todos</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={styles.amenities}>
-            {extras.amenities.map((amenity) => (
-              <AmenityItem key={amenity.label} icon={amenity.icon} label={amenity.label} />
-            ))}
-          </View>
-        </View>
-
-        <View style={[styles.section, styles.divider]}>
-          <Text style={styles.sectionTitle}>Disponibilidade</Text>
-          <View style={styles.dateCard}>
-            <Text style={styles.dateTitle}>Confirme a data</Text>
-            <View style={styles.dateRow}>
-              <Icon color={theme.colors.button} name="calendar_month" size={theme.icon.small} />
-              <Text style={styles.dateText}>{dates}</Text>
+        {extras.amenities.length > 0 ? (
+          <View style={[styles.section, styles.divider]}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Comodidades</Text>
+              <TouchableOpacity accessibilityRole="button">
+                <Text style={styles.link}>Ver todos</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={styles.amenities}>
+              {extras.amenities.map((amenity) => (
+                <AmenityItem key={amenity.label} icon={amenity.icon} label={amenity.label} />
+              ))}
             </View>
           </View>
-        </View>
+        ) : null}
+
+        {/* Cuidador: o que a API de cuidadores manda. O dia e o horário são escolhidos na solicitação */}
+        {care ? (
+          <View style={[styles.section, styles.divider]}>
+            <Text style={styles.sectionTitle}>Serviço</Text>
+            {isWalker && care.durationWalkMinutes !== null ? (
+              <Text style={styles.listItem}>Passeio de {care.durationWalkMinutes} minutos</Text>
+            ) : null}
+            <Text style={styles.listItem}>
+              {care.administersMedication ? 'Administra medicação' : 'Não administra medicação'}
+            </Text>
+          </View>
+        ) : (
+          <View style={[styles.section, styles.divider]}>
+            <Text style={styles.sectionTitle}>Disponibilidade</Text>
+            <View style={styles.dateCard}>
+              <Text style={styles.dateTitle}>Confirme a data</Text>
+              <View style={styles.dateRow}>
+                <Icon color={theme.colors.button} name="calendar_month" size={theme.icon.small} />
+                <Text style={styles.dateText}>{dates}</Text>
+              </View>
+            </View>
+          </View>
+        )}
 
         {host.description ? (
           <View style={[styles.section, styles.divider]}>
@@ -269,45 +295,49 @@ export default function HostDetailsScreen() {
           </View>
         ) : null}
 
+        {/* Hotel: cidade e bairro. Cuidador: a cidade e os bairros onde atende */}
         <View style={[styles.section, styles.divider]}>
-          <Text style={styles.sectionTitle}>Endereço</Text>
+          <Text style={styles.sectionTitle}>{care ? 'Área de atendimento' : 'Endereço'}</Text>
           <Text style={styles.bodyText}>{formatHostLocation(host)}</Text>
+          {care ? <Text style={styles.listItem}>Bairros: {formatCareArea(care)}</Text> : null}
         </View>
 
-        <View style={[styles.section, styles.divider]}>
-          <Text style={styles.sectionTitle}>Requisitos</Text>
-          {extras.requirements.map((item) => (
-            <Text key={item} style={styles.listItem}>
-              {item}
-            </Text>
-          ))}
-        </View>
+        {extras.requirements.length > 0 ? (
+          <View style={[styles.section, styles.divider]}>
+            <Text style={styles.sectionTitle}>Requisitos</Text>
+            {extras.requirements.map((item) => (
+              <Text key={item} style={styles.listItem}>
+                {item}
+              </Text>
+            ))}
+          </View>
+        ) : null}
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Rotina</Text>
-          {routine.map((item) => (
-            <Text key={item} style={styles.listItem}>
-              {item}
-            </Text>
-          ))}
-          {/* O "Ler mais" abre o modal com os horários e a garantia (#519) */}
-          {extras.routineSteps.length > 0 ? (
-            <TouchableOpacity
-              accessibilityLabel="Ler mais sobre a rotina"
-              accessibilityRole="button"
-              onPress={() => setShowRoutine(true)}
-              style={styles.readMore}
-            >
-              <Text style={styles.linkSmall}>Ler mais</Text>
-            </TouchableOpacity>
-          ) : null}
-          {/* Denúncia do perfil (#417): só com o users.id do Host, que é o alvo aceito pelo POST /api/v1/reports */}
-          {host.userId || USE_SAMPLE_PENALTIES ? (
-            <TouchableOpacity accessibilityRole="button" onPress={() => setShowReport(true)} style={styles.readMore}>
-              <Text style={styles.reportLink}>Denunciar este perfil</Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
+        {routine.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Rotina</Text>
+            {routine.map((item) => (
+              <Text key={item} style={styles.listItem}>
+                {item}
+              </Text>
+            ))}
+            {/* O "Ler mais" abre o modal com os horários e a garantia (#519) */}
+            {extras.routineSteps.length > 0 ? (
+              <TouchableOpacity
+                accessibilityLabel="Ler mais sobre a rotina"
+                accessibilityRole="button"
+                onPress={() => setShowRoutine(true)}
+                style={styles.readMore}
+              >
+                <Text style={styles.linkSmall}>Ler mais</Text>
+              </TouchableOpacity>
+            ) : null}
+            {reportLink}
+          </View>
+        ) : null}
+
+        {/* Sem Rotina (Pet Sitter e Pet Walker), a denúncia fica numa seção própria */}
+        {routine.length === 0 && reportLink ? <View style={styles.section}>{reportLink}</View> : null}
       </ScrollView>
 
       {backButton}

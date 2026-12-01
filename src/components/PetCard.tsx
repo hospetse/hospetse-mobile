@@ -8,9 +8,13 @@ type PetCardProps = {
   imageUri: string | null;
   location: string;
   name: string;
-  onPress: () => void;
+  // Sem onPress, o card só mostra (ex.: cuidador sem tela de detalhe ainda)
+  onPress?: () => void;
   price: string;
-  rating: string;
+  // Texto depois do preço: "/diário" no hotel, "/visita" no Pet Sitter, "/passeio" no Pet Walker
+  priceUnit?: string;
+  // null = a API não manda nota: o selo não aparece
+  rating: string | null;
   size: 'large' | 'small';
   width: number;
 };
@@ -28,6 +32,7 @@ export function PetCard({
   name,
   onPress,
   price,
+  priceUnit = '/diário',
   rating,
   size,
   width,
@@ -36,17 +41,19 @@ export function PetCard({
   const imageHeight = width * IMAGE_RATIO[size];
 
   return (
-    <TouchableOpacity onPress={onPress} style={[styles.card, { width }]}>
+    <TouchableOpacity disabled={!onPress} onPress={onPress} style={[styles.card, { width }]}>
       {imageUri ? (
         <Image source={{ uri: imageUri }} style={[styles.image, { height: imageHeight }]} />
       ) : (
         <View style={[styles.image, styles.noImage, { height: imageHeight }]} />
       )}
 
-      <View style={styles.ratingBadge}>
-        <Icon color={theme.colors.white} name="star" size={theme.icon.small} />
-        <Text style={styles.ratingText}>{rating}</Text>
-      </View>
+      {rating !== null ? (
+        <View style={styles.ratingBadge}>
+          <Icon color={theme.colors.white} name="star" size={theme.icon.small} />
+          <Text style={styles.ratingText}>{rating}</Text>
+        </View>
+      ) : null}
 
       <View style={[styles.info, isSmall && styles.infoSmall]}>
         <Text numberOfLines={1} style={[styles.name, isSmall && styles.nameSmall]}>
@@ -66,7 +73,7 @@ export function PetCard({
 
         <Text style={[styles.price, isSmall && styles.priceSmall]}>
           {price}
-          <Text style={[styles.priceUnit, isSmall && styles.priceUnitSmall]}>/diário</Text>
+          <Text style={[styles.priceUnit, isSmall && styles.priceUnitSmall]}>{priceUnit}</Text>
         </Text>
       </View>
     </TouchableOpacity>

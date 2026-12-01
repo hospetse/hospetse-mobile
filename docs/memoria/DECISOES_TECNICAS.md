@@ -44,7 +44,7 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 ## Dados e navegação
 
 ### DT-05: Dados da Home fixos no código
-- **Data:** 2026-10-28 · **Task:** #472 · **Status:** Provisória (até integrar com a API)
+- **Data:** 2026-10-28 · **Task:** #472 · **Status:** Substituída em parte pela DT-50 (os cards agora vêm da API; o usuário de exemplo do cabeçalho continua)
 - **Decisão:**
   - Usuário de exemplo, listas `NEARBY_HOTELS` e `POPULAR_HOTELS` e as fotos (URLs do Unsplash e do pravatar) ficam no próprio `home.tsx`.
   - Os filtros são uma lista `{ label, title }`, e o filtro ativo define o título da seção "próximos de você".
@@ -412,3 +412,21 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Minhas contratações:** `listMyReservations` usa `GET /api/v1/me/contracts?pageSize=50` e converte o item para o formato do App (`accepted` → `confirmed`, `checked_in` → `in_progress`, `hospedagem` → `Pet Hotel`...). Conta sem perfil de Tutor recebe 403 `PROFILE_INCOMPLETE`, tratado como lista vazia. A solicitação simulada de visita e passeio (DT-36) não aparece mais na lista.
 - **Aba Reservas:** `reservationsTabPath()` consulta `GET /api/v1/me/host`; Host aprovado vai para as Solicitações (`/reservas`), os demais para Minhas contratações. Falha na consulta cai em Minhas contratações.
 - **Limite:** o atalho de cartões de teste não serve para cartão real; o fluxo real usa o SDK `@stripe/stripe-react-native` (development build). A lista mostra só a primeira página (50). Quem é Tutor e Host aprovado vê as Solicitações na aba e fica sem atalho na barra para as próprias contratações.
+### DT-50: Cards da Home vindos de `GET /api/v1/hosts/search`
+- **Data:** 2026-11-30 · **Task:** a criar · **Status:** Provisória
+- **Decisão:** a Home chama `searchHosts` sem filtros ao abrir. A lista "disponíveis" usa a ordem da API (menor diária primeiro) e "Mais populares" ordena no app por nota e, na igualdade, por número de avaliações (`src/utils/popularHosts.ts`). Quem não tem nota vem por último. Cada lista mostra até 10 cards. O toque abre `/host/{hostId}` com o id real. A tela tem estados de carregamento (`Skeleton`), erro com "Tentar de novo" e lista vazia.
+- **Título:** a seção passou de "próximos de você" para "disponíveis", porque o app não tem a localização nem a cidade do Tutor (o `GET /me` não devolve endereço).
+- **Limite:** o back-end não tem rota de destaques ou popularidade, e a ordenação é feita só entre os 50 primeiros resultados da API. Os chips Pet-Sitter e Pet-Walker usam `GET /api/v1/providers/search` com a cidade fixa `São Paulo` (`CARE_CITY` no `home.tsx`), onde estão os cuidadores de teste, até o app ter a cidade do Tutor. Esses cards mostram "/visita" ou "/passeio", não têm foto nem nota (a busca não manda), não têm "Mais populares" e abrem o detalhe em `/host/{providerId}` (DT-51). O avatar e a cidade do cabeçalho continuam de exemplo. Nenhum backend foi alterado.
+
+### DT-51: Detalhe de Pet Sitter e Pet Walker na mesma tela do hotel
+- **Data:** 2026-11-30 · **Task:** a criar · **Status:** Provisória
+- **Decisão:** `getHostPage(id)` chama `GET /api/v1/hosts/{id}` e, se a resposta for 404, tenta `GET /api/v1/providers/{id}` (#583). Os dois usam o id do prestador. O detalhe do cuidador é convertido para `HostDetails` (`careToHostDetails`), com o campo extra `care` (bairros, medicação, duração do passeio). Assim a tela `/host/[id]`, o chat e a solicitação de serviço abrem os dois tipos sem parâmetro novo na rota. Erro diferente de 404 no `/hosts` não tenta o `/providers`.
+- **Tela:** no cuidador, o preço mostra "/ visita" ou "/ passeio"; "Disponibilidade" dá lugar a "Serviço" (duração e medicação); "Endereço" vira "Área de atendimento" com os bairros. Comodidades, Requisitos e Rotina só aparecem quando têm itens: o cuidador não recebe os dados de exemplo do hotel. O 404 mostra "Não encontrado", porque a tela não sabe o tipo.
+- **Limite:** o cuidador abre com uma requisição a mais (o 404 do hotel). A API de cuidadores não manda galeria, descrição, espécies aceitas nem avaliações.
+
+### DT-52: Solicitação de visita e passeio pelo `POST /api/v1/service-requests`
+- **Data:** 2026-11-30 · **Task:** a criar (continuação da #565) · **Status:** Provisória
+- **Decisão:** `createServiceRequest` envia `serviceId`, `petId`, `date`, `startTime`, `endTime` (só na visita), `address` estruturado, `tutorAbsent`, `accessInstructions` e `medications` (lista), com a `Idempotency-Key` no cabeçalho. Nenhum campo fora do contrato vai no corpo. As regras locais ficam em `src/utils/serviceRequestForm.ts`, iguais às do back-end.
+- **Formulário:** o endereço virou campos (CEP, rua, número, complemento, bairro, cidade e UF), com a cidade preenchida pela do prestador. A visita tem duração de 1, 2 ou 3 horas, que vira o `endTime`. O medicamento tem nome, horários, duração e forma de dar, e só aparece quando o prestador administra medicação (`care.administersMedication`).
+- **Erros:** `PERIOD_UNAVAILABLE`, `PET_ALREADY_BOOKED`, `IDEMPOTENCY_KEY_REUSED`, `PROFILE_INCOMPLETE` e os campos do `VALIDATION_ERROR` (incluindo `address.*`, `endTime` e `medications.*`) aparecem na tela.
+- **Limite:** Minhas contratações já lê `GET /api/v1/me/contracts` (DT-47), que traz a solicitação criada. O CEP não preenche a rua sozinho. Não testado contra a API real.

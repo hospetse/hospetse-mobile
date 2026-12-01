@@ -5,6 +5,8 @@ import { AxiosError, AxiosResponse } from 'axios';
 
 import PaymentScreen from '../src/app/pagamento/[id]';
 import { backendApi } from '../src/services/api';
+import { payReservation } from '../src/services/tutorPayments';
+import { AWAITING_PAYMENT } from '../test-utils/reservations';
 
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), dismissTo: jest.fn(), push: jest.fn(), replace: jest.fn() },
@@ -128,5 +130,83 @@ describe('Tela de pagamento', () => {
     await fillCard(user, '4242424242424242');
 
     expect(await screen.findByRole('header', { name: 'Pagamento já realizado' })).toBeOnTheScreen();
+  });
+
+  test('depois da recusa, a nova tentativa usa outra chave e pode aprovar', async () => {
+    mockedPost.mockResolvedValueOnce(paymentResponse('rejected')).mockResolvedValueOnce(paymentResponse('approved'));
+    const user = await renderScreen();
+    await fillCard(user, '4000000000000002');
+    expect(await screen.findByRole('header', { name: 'Pagamento recusado' })).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Tentar novamente' }));
+
+    await user.clear(screen.getByLabelText('Número do cartão'));
+    await user.type(screen.getByLabelText('Número do cartão'), '4242424242424242');
+    await user.press(screen.getByRole('button', { name: 'Pagar agora' }));
+
+    expect(await screen.findByRole('header', { name: 'Pagamento aprovado!' })).toBeOnTheScreen();
+    const [first, second] = mockedPost.mock.calls.map((call) => call[2].headers['Idempotency-Key']);
+    expect(first).not.toBe(second);
+    expect(mockedPost.mock.calls[1][1]).toEqual({ paymentMethodToken: 'pm_card_visa' });
+  });
+
+  test('cartão de débito de teste envia o token de débito', async () => {
+    mockedPost.mockResolvedValue(paymentResponse('approved'));
+    const user = await renderScreen();
+    await fillCard(user, '4000056655665556');
+
+    expect(await screen.findByRole('header', { name: 'Pagamento aprovado!' })).toBeOnTheScreen();
+    expect(mockedPost.mock.calls[0][1]).toEqual({ paymentMethodToken: 'pm_card_visa_debit' });
+  });
+
+  test('perfil incompleto leva a completar o perfil, sem tentar de novo', async () => {
+    mockedPost.mockRejectedValue(apiError(403, 'PROFILE_INCOMPLETE'));
+    const user = await renderScreen();
+    await fillCard(user, '4242424242424242');
+
+    expect(await screen.findByRole('header', { name: 'Complete seu perfil' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Tentar novamente' })).toBeNull();
+    await user.press(screen.getByRole('button', { name: 'Completar perfil' }));
+    expect(router.push).toHaveBeenCalledWith('/perfil/editar');
+  });
+
+  test('conta inapta volta, sem tentar de novo', async () => {
+    mockedPost.mockRejectedValue(apiError(403, 'ACCOUNT_RESTRICTED'));
+    const user = await renderScreen();
+    await fillCard(user, '4242424242424242');
+
+    expect(await screen.findByRole('header', { name: 'Conta com restrição' })).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Entendi' }));
+    expect(router.back).toHaveBeenCalled();
+  });
+});
+
+describe('Pagamento pendente', () => {
+  const card = { token: 'pm_card_visa', lastFour: '4242' };
+
+  beforeEach(() => jest.clearAllMocks());
+
+  test('pending consulta o comprovante até o status final', async () => {
+    mockedPost.mockResolvedValue(paymentResponse('pending'));
+    mockedGet.mockResolvedValueOnce(paymentResponse('pending')).mockResolvedValueOnce(paymentResponse('approved'));
+
+    const receipt = await payReservation(AWAITING_PAYMENT, card, 'payment-key', 0);
+
+    expect(mockedGet).toHaveBeenCalledWith(`/api/v1/contracts/${AWAITING_PAYMENT.id}/payment`);
+    expect(mockedGet).toHaveBeenCalledTimes(2);
+    expect(receipt.id).toBe('tx-1');
+  });
+
+  test('pagamento em andamento em outra tentativa espera o resultado dela', async () => {
+    mockedPost.mockRejectedValue(apiError(409, 'PAYMENT_IN_PROGRESS'));
+    mockedGet.mockResolvedValue(paymentResponse('rejected'));
+
+    await expect(payReservation(AWAITING_PAYMENT, card, 'payment-key', 0)).rejects.toEqual({ kind: 'declined' });
+  });
+
+  test('pending que não termina avisa que está em processamento', async () => {
+    mockedPost.mockResolvedValue(paymentResponse('pending'));
+    mockedGet.mockResolvedValue(paymentResponse('pending'));
+
+    await expect(payReservation(AWAITING_PAYMENT, card, 'payment-key', 0)).rejects.toEqual({ kind: 'processing' });
   });
 });

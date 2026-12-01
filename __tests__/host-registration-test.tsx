@@ -1,14 +1,19 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { Text } from 'react-native';
 
+import HostPanelScreen from '../src/app/anfitriao';
 import HostUnderReviewScreen from '../src/app/cadastro-host/analise';
 import HostPhotosScreen from '../src/app/cadastro-host/fotos';
 import HostSpaceScreen from '../src/app/cadastro-host/index';
+import PerfilScreen from '../src/app/perfil';
 import {
   EMPTY_HOST_REGISTRATION,
   HostRegistrationData,
   HostRegistrationProvider,
+  useHostRegistration,
 } from '../src/context/HostRegistrationContext';
+import { usePets } from '../src/context/PetsContext';
 import { useSession } from '../src/context/SessionContext';
 import { backendApi } from '../src/services/api';
 import { pickDocument } from '../src/services/document-picker';
@@ -18,8 +23,13 @@ import { lookupZipCode } from '../src/services/zip-code';
 import { apiError, networkError } from '../test-utils/http';
 
 jest.mock('expo-router', () => ({
+  Redirect: ({ href }: { href: string }) => {
+    jest.requireActual('react').useEffect(() => jest.requireMock('expo-router').router.replace(href), [href]);
+    return null;
+  },
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() },
   Stack: { Screen: () => null },
+  useFocusEffect: (effect: React.EffectCallback) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 
 jest.mock('react-native-safe-area-context', () => {
@@ -31,6 +41,7 @@ jest.mock('react-native-safe-area-context', () => {
 });
 
 jest.mock('../src/context/SessionContext', () => ({ useSession: jest.fn() }));
+jest.mock('../src/context/PetsContext', () => ({ usePets: jest.fn() }));
 jest.mock('../src/services/api', () => {
   class SessionExpiredError extends Error {}
   return {
@@ -95,6 +106,7 @@ beforeEach(() => {
     },
     logout: jest.fn(),
   });
+  (usePets as jest.Mock).mockReturnValue({ pets: [], loading: false });
 });
 
 describe('etapa 1: espaço', () => {
@@ -425,7 +437,6 @@ describe('etapa 2: fotos, localização e documentos', () => {
     mockedPost.mockResolvedValue({ data: { id: 'x' } });
     const resumed: HostRegistrationData = {
       ...SPACE,
-      status: 'draft',
       savedCpfCnpj: '***4725',
       serverPhotos: [{ id: 'p1', url: 'https://exemplo.com/p1.jpg' }],
       serverDocumentTypes: ['identity', 'proof_of_address'],
@@ -458,40 +469,127 @@ describe('etapa 2: fotos, localização e documentos', () => {
   });
 });
 
+const HOST_PROFILE: HostProfile = {
+  id: 'host-1',
+  providerType: 'hotel',
+  validationStatus: 'draft',
+  rejectionReason: null,
+  name: 'Ana',
+  description: 'Casa com quintal grande.',
+  cpfCnpjMasked: null,
+  address: null,
+  capacity: 3,
+  acceptedSpecies: ['dog'],
+  acceptedSizes: ['small'],
+  acceptedBreeds: [],
+  documents: [],
+  photos: [],
+};
+
+describe('entrada do anfitrião', () => {
+  test('Tutor sem cadastro vê convite e segue para o formulário', async () => {
+    mockedGet.mockRejectedValue(apiError(404, 'NOT_FOUND'));
+    await renderWithProvider(<PerfilScreen />);
+
+    expect(await screen.findByText('Seja um Host')).toBeOnTheScreen();
+    expect(screen.queryByText('Abrir painel do Anfitrião')).toBeNull();
+    await press('Quero ser Host');
+    expect(router.push).toHaveBeenCalledWith('/cadastro-host');
+  });
+
+  test('Host retoma o rascunho na etapa salva', async () => {
+    mockedGet.mockResolvedValue({ data: HOST_PROFILE });
+    await renderWithProvider(<PerfilScreen />);
+
+    expect(await screen.findByText('Continuar cadastro')).toBeOnTheScreen();
+    await press('Continuar cadastro');
+    expect(router.push).toHaveBeenNthCalledWith(1, '/cadastro-host');
+    expect(router.push).toHaveBeenNthCalledWith(2, '/cadastro-host/fotos');
+  });
+
+  test('limpa os dados locais ao trocar de conta', async () => {
+    function DraftDescription() {
+      return <Text>{useHostRegistration().data.description || 'Rascunho vazio'}</Text>;
+    }
+
+    const form = (
+      <HostRegistrationProvider initialData={{ ...EMPTY_HOST_REGISTRATION, description: 'Rascunho anterior' }}>
+        <DraftDescription />
+      </HostRegistrationProvider>
+    );
+    await render(form);
+    expect(screen.getByText('Rascunho anterior')).toBeOnTheScreen();
+
+    (useSession as jest.Mock).mockReturnValue({ currentUser: { user: { id: 'u2' } } });
+    await screen.rerender(<HostRegistrationProvider><DraftDescription /></HostRegistrationProvider>);
+    expect(screen.getByText('Rascunho vazio')).toBeOnTheScreen();
+  });
+
+  test('acesso direto de Tutor devolve ao Perfil sem buscar saldo', async () => {
+    mockedGet.mockRejectedValue(apiError(404, 'NOT_FOUND'));
+    await renderWithProvider(<HostPanelScreen />);
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/perfil'));
+    expect(screen.queryByText('Cadastro aprovado')).toBeNull();
+    expect(mockedGet.mock.calls).toEqual([['/api/v1/me/host']]);
+  });
+
+  test('acesso direto de Host pendente abre a análise sem buscar saldo', async () => {
+    mockedGet.mockResolvedValue({ data: { ...HOST_PROFILE, validationStatus: 'pending' } });
+    await renderWithProvider(<HostPanelScreen />);
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/cadastro-host/analise'));
+    expect(mockedGet.mock.calls).toEqual([['/api/v1/me/host']]);
+  });
+
+  test('o painel só aparece após confirmação da API e consulta o saldo real', async () => {
+    mockedGet
+      .mockRejectedValueOnce(networkError())
+      .mockResolvedValueOnce({ data: { ...HOST_PROFILE, validationStatus: 'approved' } })
+      .mockResolvedValueOnce({ data: { available: 12.50 } });
+    await renderWithProvider(<HostPanelScreen />);
+
+    expect(await screen.findByText('Não foi possível consultar o cadastro de anfitrião.')).toBeOnTheScreen();
+    expect(screen.queryByText('Cadastro aprovado')).toBeNull();
+    expect(mockedGet).toHaveBeenCalledTimes(1);
+    await press('Tentar novamente');
+    expect(await screen.findByText('R$ 12,50')).toBeOnTheScreen();
+    expect(screen.getByText('Cadastro aprovado')).toBeOnTheScreen();
+    expect(screen.queryByText('Ganhos do mês')).toBeNull();
+    expect(mockedGet).toHaveBeenLastCalledWith('/api/v1/me/provider/balance');
+  });
+});
+
 describe('tela de análise', () => {
   test('logo depois do envio, mostra pendente de validação', async () => {
-    await renderWithProvider(<HostUnderReviewScreen />, {
-      ...EMPTY_HOST_REGISTRATION,
-      status: 'pending',
-    });
+    mockedGet.mockResolvedValue({ data: { ...HOST_PROFILE, validationStatus: 'pending' } });
+    await renderWithProvider(<HostUnderReviewScreen />);
 
-    expect(screen.getByText('Cadastro enviado para análise')).toBeTruthy();
+    expect(await screen.findByText('Cadastro enviado para análise')).toBeTruthy();
     expect(screen.getByText('Pendente de validação')).toBeTruthy();
     expect(screen.getByText('Seu perfil só aparece nas buscas depois da aprovação.')).toBeTruthy();
   });
 
-  test('mostra aprovado e não aprovado ao retomar', async () => {
-    await renderWithProvider(<HostUnderReviewScreen />, {
-      ...EMPTY_HOST_REGISTRATION,
-      status: 'approved',
-    });
-    expect(screen.getByText('Cadastro aprovado')).toBeTruthy();
+  test('mostra aprovado ao retomar', async () => {
+    mockedGet.mockResolvedValue({ data: { ...HOST_PROFILE, validationStatus: 'approved' } });
+    await renderWithProvider(<HostUnderReviewScreen />);
+    expect(await screen.findByText('Cadastro aprovado')).toBeTruthy();
     expect(screen.queryByText('Seu perfil só aparece nas buscas depois da aprovação.')).toBeNull();
   });
 
-  test('não aprovado', async () => {
-    await renderWithProvider(<HostUnderReviewScreen />, {
-      ...EMPTY_HOST_REGISTRATION,
-      status: 'rejected',
+  test('mostra o motivo retornado pela API se o Host foi reprovado', async () => {
+    mockedGet.mockResolvedValue({
+      data: { ...HOST_PROFILE, validationStatus: 'rejected', rejectionReason: 'Foto ilegível' },
     });
-    expect(screen.getByText('Cadastro não aprovado')).toBeTruthy();
+    await renderWithProvider(<HostUnderReviewScreen />);
+    expect(await screen.findByText('Cadastro não aprovado')).toBeTruthy();
+    expect(screen.getByText('Foto ilegível')).toBeTruthy();
+    expect(screen.queryByText('Abrir painel do Anfitrião')).toBeNull();
   });
 
   test('volta ao Perfil ou ao Início', async () => {
-    await renderWithProvider(<HostUnderReviewScreen />, {
-      ...EMPTY_HOST_REGISTRATION,
-      status: 'pending',
-    });
+    mockedGet.mockResolvedValue({ data: { ...HOST_PROFILE, validationStatus: 'pending' } });
+    await renderWithProvider(<HostUnderReviewScreen />);
 
     await press('Voltar ao Perfil');
     expect(router.dismissTo).toHaveBeenCalledWith('/perfil');

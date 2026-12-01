@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import PerfilScreen from '../src/app/perfil';
 import PetRegistrationScreen from '../src/app/pets/cadastro';
 import PetsScreen from '../src/app/pets';
+import { HostRegistrationProvider } from '../src/context/HostRegistrationContext';
 import { usePets } from '../src/context/PetsContext';
 import { useSession } from '../src/context/SessionContext';
 import { apiError } from '../test-utils/http';
@@ -14,6 +15,7 @@ jest.mock('expo-router', () => ({
     dismissTo: jest.fn(),
     push: jest.fn(),
   },
+  useFocusEffect: (effect: React.EffectCallback) => jest.requireActual('react').useEffect(effect, [effect]),
   useLocalSearchParams: () => ({}),
 }));
 
@@ -31,6 +33,10 @@ jest.mock('../src/context/PetsContext', () => ({
 
 jest.mock('../src/context/SessionContext', () => ({
   useSession: jest.fn(),
+}));
+
+jest.mock('../src/services/host-registration', () => ({
+  getHostProfile: jest.fn().mockResolvedValue(null),
 }));
 
 const mockedPets = usePets as jest.Mock;
@@ -54,7 +60,7 @@ function configurePets(overrides = {}) {
 function configureSession(status: 'complete' | 'incomplete') {
   mockedSession.mockReturnValue({
     currentUser: {
-      user: { email: 'ana@exemplo.com', name: 'Ana Souza' },
+      user: { id: 'u1', email: 'ana@exemplo.com', name: 'Ana Souza' },
       profile: { missingFields: [], status },
     },
     logout: jest.fn(),
@@ -139,7 +145,7 @@ describe('perfil do tutor incompleto', () => {
   });
 
   test('mostra completar perfil como primeiro item da conta', async () => {
-    await render(<PerfilScreen />);
+    await render(<HostRegistrationProvider><PerfilScreen /></HostRegistrationProvider>);
 
     const menuTitles = [
       'Completar perfil',

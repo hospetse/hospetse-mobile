@@ -146,4 +146,18 @@ describe('Solicitação de visita e passeio', () => {
     await user.press(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(await screen.findByRole('header', { name: 'Visita' })).toBeOnTheScreen();
   });
+
+  test('sem perfil de Tutor, a tela pede o cadastro em vez de "Algo deu errado"', async () => {
+    mockedGet.mockImplementation((url: string) =>
+      url === '/api/v1/me/pets' ? Promise.reject(apiError(403, 'PROFILE_INCOMPLETE')) : Promise.resolve({ data: HOST }),
+    );
+    mockedParams.mockReturnValue({ id: HOST_ID, service: 'Pet Sitter', checkIn: futureDate(), petId: PET_ID });
+    await render(<ServiceRequestScreen />);
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole('header', { name: 'Cadastro incompleto' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull();
+    await user.press(screen.getByRole('button', { name: 'Completar cadastro' }));
+    expect(router.push).toHaveBeenCalledWith('/perfil/editar');
+  });
 });

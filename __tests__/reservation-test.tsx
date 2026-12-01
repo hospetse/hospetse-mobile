@@ -232,7 +232,22 @@ describe('Tela de solicitação de hospedagem', () => {
     await user.press(submitButton());
 
     expect(await screen.findByRole('header', { name: 'Cadastro Incompleto' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Completar Cadastro' })).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Completar Cadastro' }));
+    expect(router.push).toHaveBeenCalledWith('/perfil/editar');
+  });
+
+  test('sem perfil de Tutor, a tela pede o cadastro em vez de "Algo deu errado"', async () => {
+    mockedGet.mockImplementation((url: string) =>
+      url === '/api/v1/me/pets' ? Promise.reject(apiError(403, 'PROFILE_INCOMPLETE')) : Promise.resolve({ data: HOST }),
+    );
+    mockedParams.mockReturnValue({ id: HOST_ID, checkIn: CHECK_IN, checkOut: CHECK_OUT });
+    await render(<ReservationScreen />);
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole('header', { name: 'Cadastro Incompleto' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull();
+    await user.press(screen.getByRole('button', { name: 'Completar Cadastro' }));
+    expect(router.push).toHaveBeenCalledWith('/perfil/editar');
   });
 
   test('erro do servidor ou sem rede abre "Algo deu errado"', async () => {

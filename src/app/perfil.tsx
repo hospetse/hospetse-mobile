@@ -18,6 +18,7 @@ import { useSession } from '../context/SessionContext';
 import { useHostProfile } from '../hooks/useHostProfile';
 import { profileToRegistration, resumeRoutes } from '../utils/hostRegistrationMapping';
 import { toSearchParams } from '../utils/searchParams';
+import { reservationsTabPath } from '../utils/reservationsTab';
 
 type MenuItem = {
   icon: IconName;
@@ -65,7 +66,7 @@ export default function PerfilScreen() {
   function handleChangeTab(key: TabKey) {
     if (key === 'home') router.dismissTo('/home');
     else if (key === 'buscar') setSearchOpen(true);
-    else if (key === 'reservas') router.push('/minhas-contratacoes');
+    else if (key === 'reservas') void reservationsTabPath().then((path) => router.push(path));
   }
 
   function handleSearch(filters: SearchFilters) {

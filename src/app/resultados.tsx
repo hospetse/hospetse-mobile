@@ -28,6 +28,7 @@ import { getErrorStatus, isRequestError } from '../services/auth';
 import { formatHostLocation, HostSearchResult, HostSummary, searchHosts } from '../services/hosts';
 import { formatDate, fromIsoDate } from '../utils/calendar';
 import { SearchRouteParams, serviceFromParam, toSearchParams } from '../utils/searchParams';
+import { reservationsTabPath } from '../utils/reservationsTab';
 
 // "3 Pet-Sitters encontrados". Com nenhum ou vários serviços, "3 resultados encontrados"
 export function resultsTitle(count: number, services: ServiceType[]): string {
@@ -150,7 +151,7 @@ export default function ResultsScreen() {
     if (key === 'buscar') {
       setSearchOpen(true);
     } else if (key === 'reservas') {
-      router.push('/minhas-contratacoes');
+      void reservationsTabPath().then((path) => router.push(path));
     } else if (key === 'home') {
       router.back();
     } else if (key === 'perfil') {

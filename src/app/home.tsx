@@ -22,6 +22,7 @@ import { theme } from '../constants/theme';
 import { usePets } from '../context/PetsContext';
 import { useSession } from '../context/SessionContext';
 import { toSearchParams } from '../utils/searchParams';
+import { reservationsTabPath } from '../utils/reservationsTab';
 
 type Hotel = {
   id: string;
@@ -113,7 +114,7 @@ export default function HomeScreen() {
       return;
     }
     if (key === 'reservas') {
-      router.push('/minhas-contratacoes');
+      void reservationsTabPath().then((path) => router.push(path));
       return;
     }
     if (key === 'perfil') {

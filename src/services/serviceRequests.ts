@@ -2,11 +2,11 @@ import axios from 'axios';
 
 import type { ServiceType } from '../constants/search';
 import { SessionExpiredError } from './api';
-import { addMockReservation, TutorReservation } from './tutorReservations';
+import type { TutorReservation } from './tutorReservations';
 
 // Contrato provisório da solicitação de visita e passeio (#565).
-// A API HSP-PBI-043-TSK-01 ainda não está disponível, então a tela grava no
-// mesmo modelo simulado usado por Minhas contratações.
+// A API HSP-PBI-043-TSK-01 ainda não está integrada: a solicitação fica só em memória
+// e não aparece em Minhas contratações, que já vem do back-end.
 export type ServiceRequestInput = {
   providerId: string;
   providerName: string;
@@ -130,7 +130,6 @@ export async function createServiceRequest(
   };
 
   requests.set(idempotencyKey, request);
-  addMockReservation(request);
   return request;
 }
 

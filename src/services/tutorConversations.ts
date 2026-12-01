@@ -43,7 +43,7 @@ export async function getMockConversation(
           city: reservation.hostLocation,
           neighborhood: null,
         },
-        services: [{ id: reservation.serviceId ?? 'service-mock', name: reservation.serviceType ?? 'Serviço', price: reservation.dailyPrice }],
+        services: [{ id: reservation.serviceId ?? 'service-mock', name: reservation.serviceType ?? 'Serviço', price: reservation.dailyPrice ?? reservation.totalValue }],
       }
     : { ...FALLBACK_HOST, id: hostId };
 

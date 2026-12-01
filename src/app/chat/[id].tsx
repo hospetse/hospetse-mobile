@@ -2,7 +2,6 @@ import axios from 'axios';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
-  Image,
   Keyboard,
   Platform,
   ScrollView,
@@ -14,66 +13,39 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BookingInterest } from '../../components/BookingInterest';
 import { Button } from '../../components/Button';
 import { ChatBubble } from '../../components/ChatBubble';
 import { ChatInput } from '../../components/ChatInput';
 import { ReportModal } from '../../components/ReportModal';
 import { Icon } from '../../components/Icon';
 import { Skeleton } from '../../components/Skeleton';
-import { ChatMessage, SAMPLE_CHAT } from '../../constants/sampleChat';
-import { SAMPLE_PETS } from '../../constants/sampleData';
 import { theme } from '../../constants/theme';
-import { usePets } from '../../context/PetsContext';
 import { USE_SAMPLE_PENALTIES } from '../../services/penalties';
-import { getHostPage, HostDetails, HostNotFoundError, lowestPrice } from '../../services/hosts';
 import { ChatConnection, connectChat } from '../../services/chatSocket';
-import { ConversationRole, listMessages, openConversation, toChatMessage } from '../../services/conversations';
-import { formatDate, fromIsoDate } from '../../utils/calendar';
-import { countNights, formatPrice, formatTime } from '../../utils/chat';
+import { ChatMessage, ConversationRole, listMessages, openConversation, toChatMessage } from '../../services/conversations';
+import { formatTime } from '../../utils/chat';
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 
-// Valor da faixa "Interesse em reservar": total das noites ou o preço da diária
-function priceText(host: HostDetails, checkIn: Date | null, checkOut: Date | null): string | null {
-  const price = lowestPrice(host);
-  if (price === null) {
-    return null;
-  }
-  if (checkIn && checkOut) {
-    const nights = countNights(checkIn, checkOut);
-    return `${formatPrice(price * nights)} (${nights} ${nights === 1 ? 'noite' : 'noites'})`;
-  }
-  return `${formatPrice(price)} / noite`;
-}
-
 export default function ChatScreen() {
-  // Sem contractId nem conversationId, é o "Tire suas dúvidas" do detalhe do Host, antes da reserva: segue com o
-  // assistente de exemplo, porque o back-end só tem conversa ligada a uma contratação.
-  // Com contractId (Minhas contratações, Solicitações) ou conversationId (notificação), a conversa é a real (#629).
-  const { id, checkIn, checkOut, petId, contractId, conversationId, role } = useLocalSearchParams<{
+  // Conversa da contratação (#629): pelo contractId (Minhas contratações, Solicitações, "Tire suas dúvidas") ou pelo
+  // conversationId (notificação). O back-end não tem conversa sem contratação. O id da rota não é usado
+  const { contractId, conversationId, role } = useLocalSearchParams<{
     id: string;
-    checkIn?: string;
-    checkOut?: string;
-    petId?: string;
     contractId?: string;
     conversationId?: string;
     role?: ConversationRole;
   }>();
-  const isContractChat = Boolean(contractId || conversationId);
   // O papel vem do back-end (quem é Tutor e quem é Host na contratação). O parâmetro da rota só vale até a resposta
   const [viewer, setViewer] = useState<ConversationRole>(role === 'host' ? 'host' : 'tutor');
   const insets = useSafeAreaInsets();
-  const { pets } = usePets();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const chatRef = useRef<ChatConnection | null>(null);
 
-  const [host, setHost] = useState<HostDetails | null>(null);
-  // Nome da outra pessoa da contratação, no cabeçalho da conversa real
+  // Nome da outra pessoa da contratação, no cabeçalho
   const [contactName, setContactName] = useState<string | null>(null);
   const [state, setState] = useState<LoadState>('loading');
-  // PROVISÓRIO: o "Tire suas dúvidas" começa com a conversa de exemplo do assistente. A conversa real vem da API
-  const [messages, setMessages] = useState<ChatMessage[]>(isContractChat ? [] : SAMPLE_CHAT);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationStatus, setConversationStatus] = useState<'open' | 'closed'>('open');
   const [draft, setDraft] = useState('');
   const [reportedMessageId, setReportedMessageId] = useState<string | null>(null);
@@ -175,24 +147,14 @@ export default function ChatScreen() {
     }
 
     async function loadConversation() {
+      if (!contractId && !conversationId) {
+        setState('not-found');
+        return;
+      }
       try {
-        if (isContractChat) {
-          await loadContractChat();
-          return;
-        }
-        const result = await getHostPage(id);
-        if (!active) {
-          return;
-        }
-        setHost(result.host);
-        setMessages(SAMPLE_CHAT);
-        setConversationStatus('open');
-        setState('ready');
+        await loadContractChat();
       } catch (error) {
-        if (active) {
-          const notFound = error instanceof HostNotFoundError || (axios.isAxiosError(error) && error.response?.status === 404);
-          setState(notFound ? 'not-found' : 'error');
-        }
+        if (active) setState(axios.isAxiosError(error) && error.response?.status === 404 ? 'not-found' : 'error');
       }
     }
 
@@ -202,30 +164,18 @@ export default function ChatScreen() {
       chatRef.current?.close();
       chatRef.current = null;
     };
-  }, [contractId, conversationId, id, isContractChat, role]);
+  }, [contractId, conversationId, role]);
 
   function sendMessage(text: string) {
     const clean = text.trim();
-    if (!clean || conversationStatus === 'closed') {
+    if (!clean || conversationStatus === 'closed' || !chatRef.current) {
       return;
     }
-    if (chatRef.current) {
-      const clientId = chatRef.current.send(clean);
-      setMessages((current) => [
-        ...current,
-        { id: `pending-${clientId}`, author: viewer, mine: true, pending: true, day: 'Hoje', time: formatTime(new Date()), text: clean },
-      ]);
-      setDraft('');
-      return;
-    }
-    const message: ChatMessage = {
-      id: `local-${Date.now()}`,
-      author: role === 'host' ? 'host' : 'tutor',
-      day: 'Hoje',
-      time: formatTime(new Date()),
-      text: clean,
-    };
-    setMessages((current) => [...current, message]);
+    const clientId = chatRef.current.send(clean);
+    setMessages((current) => [
+      ...current,
+      { id: `pending-${clientId}`, author: viewer, mine: true, pending: true, day: 'Hoje', time: formatTime(new Date()), text: clean },
+    ]);
     setDraft('');
   }
 
@@ -252,28 +202,21 @@ export default function ChatScreen() {
     );
   }
 
-  const headerName = isContractChat ? contactName : host?.name;
-  if (state !== 'ready' || !headerName) {
+  if (state !== 'ready' || !contactName) {
     return (
       <View style={[styles.screen, styles.message]}>
         <Text accessibilityRole="header" style={styles.messageTitle}>
-          {state === 'not-found' ? (isContractChat ? 'Conversa não encontrada' : 'Hospedagem não encontrada') : 'Algo deu errado'}
+          {state === 'not-found' ? 'Conversa não encontrada' : 'Algo deu errado'}
         </Text>
         <Text style={styles.messageText}>
           {state === 'not-found'
-            ? isContractChat ? 'Essa conversa não está disponível para você.' : 'Essa hospedagem não está mais disponível.'
+            ? 'Essa conversa não está disponível para você.'
             : 'Não foi possível abrir a conversa. Tente de novo.'}
         </Text>
         <Button onPress={() => router.back()} title="Voltar" />
       </View>
     );
   }
-
-  const startDate = fromIsoDate(checkIn);
-  const endDate = fromIsoDate(checkOut);
-  const dates =
-    startDate && endDate ? `${formatDate(startDate)} - ${formatDate(endDate)}` : 'Escolha as datas na busca';
-  const pet = pets.find((item) => item.id === petId) ?? (__DEV__ ? SAMPLE_PETS.find((item) => item.id === petId) : null);
 
   // Denuncia só mensagem da outra pessoa da contratação. O assistente não tem autor para penalizar, e o id simulado
   // não é aceito pelo POST /api/v1/reports (UUID), então fora da simulação só mensagens reais podem ser denunciadas.
@@ -293,36 +236,19 @@ export default function ChatScreen() {
       {/* Cabeçalho. Sem botão de ligar: nenhum contato direto antes da reserva (25/10/2026) */}
       <View style={styles.header}>
         {backButton}
-        {host?.pictureUrl ? (
-          <Image
-            accessibilityLabel={`Foto de ${host.name}`}
-            source={{ uri: host.pictureUrl }}
-            style={styles.avatar}
-          />
-        ) : (
-          <View style={[styles.avatar, styles.avatarPlaceholder]}>
-            <Icon color={theme.colors.button} name="pets" size={theme.icon.medium} />
-          </View>
-        )}
+        <View style={[styles.avatar, styles.avatarPlaceholder]}>
+          <Icon color={theme.colors.button} name="pets" size={theme.icon.medium} />
+        </View>
         <View style={styles.headerText}>
           <Text accessibilityRole="header" numberOfLines={1} style={styles.hostName}>
-            {headerName}
+            {contactName}
           </Text>
-          <Text style={styles.status}>{viewer === 'host' ? 'Atendimento da contratação' : isContractChat ? 'Conversa da contratação' : 'Online'}</Text>
+          <Text style={styles.status}>{viewer === 'host' ? 'Atendimento da contratação' : 'Conversa da contratação'}</Text>
         </View>
         <TouchableOpacity accessibilityLabel="Mais opções" accessibilityRole="button" style={styles.headerButton}>
           <Icon color={theme.colors.title} name="more_vert" size={theme.icon.large} />
         </TouchableOpacity>
       </View>
-
-      {host ? (
-        <BookingInterest
-          dates={dates}
-          onDetails={() => router.back()}
-          petName={pet?.name ?? null}
-          price={priceText(host, startDate, endDate)}
-        />
-      ) : null}
 
       <ScrollView
         ref={scrollRef}
@@ -340,10 +266,9 @@ export default function ChatScreen() {
             <View key={message.id} style={styles.messageGroup}>
               {newDay ? <Text style={styles.day}>{message.day}</Text> : null}
               <ChatBubble
-                hostName={headerName}
+                contactName={contactName}
                 message={message}
                 onReport={canReport(message) ? () => setReportedMessageId(message.id) : undefined}
-                onSuggestion={sendMessage}
               />
             </View>
           );

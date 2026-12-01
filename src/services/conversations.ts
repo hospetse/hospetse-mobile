@@ -1,4 +1,3 @@
-import type { ChatMessage } from '../constants/sampleChat';
 import { formatDate, startOfDay } from '../utils/calendar';
 import { formatTime } from '../utils/chat';
 import { backendApi } from './api';
@@ -13,6 +12,20 @@ export type Conversation = {
   role?: ConversationRole;
   participants: { tutor: { name: string }; host: { name: string } };
   open: boolean;
+};
+
+// Balão do chat. mine = de quem está vendo (fica à direita); pending = enviada e ainda sem confirmação
+export type ChatMessage = {
+  id: string;
+  author: ConversationRole;
+  authorName?: string | null;
+  mine: boolean;
+  pending?: boolean;
+  // Rótulo do dia que separa as mensagens ("Hoje", "Ontem", 28/11/2026)
+  day: string;
+  // 09:20
+  time: string;
+  text: string;
 };
 
 // Mensagem gravada, igual no histórico e no WebSocket (#551)

@@ -1,12 +1,10 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
+import { act } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 
 import ChatScreen from '../src/app/chat/[id]';
 import { backendApi } from '../src/services/api';
-
-jest.mock('../src/services/tutorReservations', () => ({
-  listMyReservations: jest.fn(async () => ({ items: [require('../test-utils/reservations').AWAITING_PAYMENT], total: 1 })),
-}));
+import { ChatHandlers, connectChat } from '../src/services/chatSocket';
 
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn(), replace: jest.fn() },
@@ -18,43 +16,141 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 
 jest.mock('../src/services/api', () => ({
-  backendApi: { get: jest.fn() },
+  backendApi: { get: jest.fn(), post: jest.fn() },
+}));
+
+jest.mock('../src/services/chatSocket', () => ({
+  connectChat: jest.fn(),
 }));
 
 const mockedParams = useLocalSearchParams as jest.Mock;
 const mockedGet = backendApi.get as jest.Mock;
+const mockedPost = backendApi.post as jest.Mock;
+const mockedConnect = connectChat as jest.Mock;
 
-async function renderConversation(role?: 'host' | 'tutor') {
-  mockedParams.mockReturnValue({
-    id: role === 'host' ? 'host-current' : 'host-demo-1',
-    conversationId: 'reservation-awaiting-payment',
-    ...(role ? { role } : {}),
-  });
-  await render(<ChatScreen />);
-  const user = userEvent.setup();
-  await screen.findByRole('header', { name: 'Recanto Pata Mansa' });
-  return user;
+const CONTRACT_ID = '31b90753-3a43-4b15-8379-27b8e1299691';
+const CONVERSATION_ID = '3d15ef9c-8b15-4e1c-8da9-e16fa8969086';
+const TODAY = new Date().toISOString();
+
+const CONVERSATION = {
+  id: CONVERSATION_ID,
+  contractId: CONTRACT_ID,
+  participants: { tutor: { name: 'Ana Tutora' }, host: { name: 'Hotel Só Cães' } },
+  open: true,
+  createdAt: TODAY,
+};
+
+const HISTORY = {
+  items: [{ id: '11111111-1111-4111-8111-111111111111', author: { role: 'host', name: 'Hotel Só Cães' }, text: 'Olá, Ana!', sentAt: TODAY }],
+  page: 1,
+  pageSize: 50,
+  total: 1,
+  open: true,
+};
+
+let handlers: ChatHandlers;
+const sendSpy = jest.fn(() => 'client-1');
+
+function confirmed(text: string, role: 'tutor' | 'host' = 'tutor') {
+  return { id: '22222222-2222-4222-8222-222222222222', author: { role, name: role === 'tutor' ? 'Ana Tutora' : 'Hotel Só Cães' }, text, sentAt: TODAY };
 }
 
-describe('Chat a partir da contratação', () => {
+async function renderChat(params: Record<string, string>, header: string) {
+  mockedParams.mockReturnValue(params);
+  await render(<ChatScreen />);
+  await screen.findByRole('header', { name: header });
+  return userEvent.setup();
+}
+
+describe('Chat da contratação pela API e pelo WebSocket', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockedPost.mockResolvedValue({ data: CONVERSATION });
+    mockedGet.mockResolvedValue({ data: HISTORY });
+    mockedConnect.mockImplementation((_id: string, nextHandlers: ChatHandlers) => {
+      handlers = nextHandlers;
+      return { send: sendSpy, close: jest.fn() };
+    });
   });
 
-  test('Tutor abre o histórico da contratação sem buscar o Host na API', async () => {
-    await renderConversation();
+  test('Tutor abre a conversa da contratação, vê o histórico e entra no canal', async () => {
+    await renderChat({ id: 'host-1', contractId: CONTRACT_ID }, 'Hotel Só Cães');
 
-    expect(mockedGet).not.toHaveBeenCalled();
-    expect(screen.getByText('Olá! Sou o Assistente da Hospetse. Posso tirar dúvidas sobre a rotina, o espaço e os cuidados desta hospedagem.')).toBeOnTheScreen();
+    expect(mockedPost).toHaveBeenCalledWith(`/api/v1/contracts/${CONTRACT_ID}/conversation`);
+    expect(mockedGet).toHaveBeenCalledWith(`/api/v1/conversations/${CONVERSATION_ID}/messages`, { params: { pageSize: 50 } });
+    expect(mockedConnect).toHaveBeenCalledWith(CONVERSATION_ID, expect.any(Object));
+    expect(screen.getByText('Olá, Ana!')).toBeOnTheScreen();
+    // A conversa real não usa o assistente de exemplo
+    expect(screen.queryByText(/Sou o Assistente da Hospetse/)).toBeNull();
   });
 
-  test('Host abre a mesma conversa e envia mensagem como Host', async () => {
-    const user = await renderConversation('host');
+  test('mensagem enviada aparece como enviando e é trocada pela confirmada', async () => {
+    const user = await renderChat({ id: 'host-1', contractId: CONTRACT_ID }, 'Hotel Só Cães');
 
-    expect(screen.getByText('Atendimento da contratação')).toBeOnTheScreen();
-    await user.type(screen.getByLabelText('Mensagem'), 'Posso ajudar com os detalhes do serviço.');
+    await user.type(screen.getByLabelText('Mensagem'), 'Tudo certo com o Thor?');
     await user.press(screen.getByRole('button', { name: 'Enviar mensagem' }));
 
-    expect(screen.getByText('Posso ajudar com os detalhes do serviço.')).toBeOnTheScreen();
+    expect(sendSpy).toHaveBeenCalledWith('Tudo certo com o Thor?');
+    expect(screen.getByText('Enviando…')).toBeOnTheScreen();
+
+    await act(async () => handlers.onMessage(confirmed('Tudo certo com o Thor?'), 'client-1'));
+    expect(screen.getAllByText('Tudo certo com o Thor?')).toHaveLength(1);
+    expect(screen.queryByText('Enviando…')).toBeNull();
+  });
+
+  test('mensagem do outro participante chega em tempo real, uma vez só', async () => {
+    await renderChat({ id: 'host-1', contractId: CONTRACT_ID }, 'Hotel Só Cães');
+
+    await act(async () => handlers.onMessage(confirmed('Ele comeu tudo!', 'host'), null));
+    await act(async () => handlers.onMessage(confirmed('Ele comeu tudo!', 'host'), null));
+
+    expect(screen.getAllByText('Ele comeu tudo!')).toHaveLength(1);
+  });
+
+  test('Host abre a mesma conversa com o nome do Tutor no cabeçalho', async () => {
+    await renderChat({ id: 'host-current', contractId: CONTRACT_ID, role: 'host' }, 'Ana Tutora');
+
+    expect(screen.getByText('Atendimento da contratação')).toBeOnTheScreen();
+  });
+
+  test('pela notificação, abre pelo id da conversa sem criar outra', async () => {
+    await renderChat({ id: 'conversation', conversationId: CONVERSATION_ID }, 'Hotel Só Cães');
+
+    expect(mockedPost).not.toHaveBeenCalled();
+    expect(mockedConnect).toHaveBeenCalledWith(CONVERSATION_ID, expect.any(Object));
+  });
+
+  test('Host que abre pela notificação, sem papel na rota, fica como Host pelo papel do back-end', async () => {
+    mockedGet.mockResolvedValue({
+      data: { ...HISTORY, role: 'host', items: [...HISTORY.items, { ...confirmed('Oi, sou a Ana'), id: '33333333-3333-4333-8333-333333333333' }] },
+    });
+    await renderChat({ id: 'conversation', conversationId: CONVERSATION_ID }, 'Ana Tutora');
+
+    expect(screen.getByText('Atendimento da contratação')).toBeOnTheScreen();
+    // A mensagem do próprio Host aparece como "Você"; a do Tutor, com o nome dele
+    expect(screen.getByLabelText(/^Você, .*: Olá, Ana!$/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Ana Tutora, .*: Oi, sou a Ana$/)).toBeOnTheScreen();
+  });
+
+  test('contratação encerrada deixa a conversa só leitura', async () => {
+    mockedPost.mockResolvedValue({ data: { ...CONVERSATION, open: false } });
+    await renderChat({ id: 'host-1', contractId: CONTRACT_ID }, 'Hotel Só Cães');
+
+    expect(screen.getByText('Esta conversa está encerrada.')).toBeOnTheScreen();
+  });
+
+  test('"Tire suas dúvidas" antes da reserva continua com o assistente de exemplo', async () => {
+    mockedGet.mockResolvedValue({
+      data: {
+        id: 'host-1', name: 'Recanto Pata Mansa', description: null, pictureUrl: null,
+        location: { city: 'Maringá', neighborhood: null }, photos: [],
+        accepts: { species: [], sizes: [], breeds: [] }, services: [{ id: 's-1', name: 'Diária', price: 100 }],
+        reputation: { rating: null, reviewCount: 0 },
+      },
+    });
+    await renderChat({ id: 'host-1' }, 'Recanto Pata Mansa');
+
+    expect(screen.getByText(/Sou o Assistente da Hospetse/)).toBeOnTheScreen();
+    expect(mockedConnect).not.toHaveBeenCalled();
   });
 });

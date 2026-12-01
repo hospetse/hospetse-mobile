@@ -20,7 +20,6 @@ import { SearchBar } from '../components/SearchBar';
 import { SearchFilters, SearchModal } from '../components/SearchModal';
 import { Skeleton } from '../components/Skeleton';
 import { UserHeader } from '../components/UserHeader';
-import { SAMPLE_USER } from '../constants/sampleData';
 import { theme } from '../constants/theme';
 import { usePets } from '../context/PetsContext';
 import { useSession } from '../context/SessionContext';
@@ -114,9 +113,10 @@ export function homeErrorMessage(error: unknown): string {
 export default function HomeScreen() {
   const { currentUser, logout } = useSession();
   const { pets, loading: petsLoading } = usePets();
-  // O perfil vem do /me após o cadastro. O parâmetro continua como fallback dos fluxos antigos.
+  // O perfil vem do /me após o login ou o cadastro. O parâmetro continua como fallback dos fluxos antigos.
+  // Sem usuário (ex.: no instante do logout) o nome fica vazio: nunca mostra um nome de exemplo
   const { nome } = useLocalSearchParams<{ nome?: string }>();
-  const userName = currentUser?.user?.name?.split(' ')[0] || nome || SAMPLE_USER.name;
+  const userName = currentUser?.user?.name?.split(' ')[0] || nome || '';
   const { width } = useWindowDimensions();
   const [activeFilter, setActiveFilter] = useState('Pet-Hotel');
   const [activeTab, setActiveTab] = useState<TabKey>('home');
@@ -238,8 +238,9 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <UserHeader
-          avatarUri={SAMPLE_USER.avatar}
-          city={SAMPLE_USER.city}
+          // O /me ainda não manda foto nem cidade do Tutor
+          avatarUri={null}
+          city={null}
           name={userName}
           onLogout={handleLogout}
           onNotifications={() => router.push({ pathname: '/notificacoes', params: { role: 'tutor' } })}

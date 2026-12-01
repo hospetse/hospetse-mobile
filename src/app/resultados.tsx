@@ -19,7 +19,6 @@ import { SearchBar } from '../components/SearchBar';
 import { SearchFilters, SearchModal } from '../components/SearchModal';
 import { Skeleton } from '../components/Skeleton';
 import { UserHeader } from '../components/UserHeader';
-import { SAMPLE_USER } from '../constants/sampleData';
 import { SERVICE_PLURAL, SERVICE_SINGULAR, ServiceType } from '../constants/search';
 import { theme } from '../constants/theme';
 import { usePets } from '../context/PetsContext';
@@ -132,7 +131,8 @@ export default function ResultsScreen() {
 
   const activeFilters = countFilters(filters);
   const cardWidth = width - theme.spacing.page * 2;
-  const userName = currentUser?.user?.name || SAMPLE_USER.name;
+  // Sem usuário (ex.: no instante do logout) o nome fica vazio: nunca mostra um nome de exemplo
+  const userName = currentUser?.user?.name || '';
   const petSummaries = pets.map((pet) => ({ id: pet.id, imageUri: null, name: pet.name }));
 
   // Nova busca feita daqui: troca os parâmetros desta mesma tela
@@ -182,8 +182,9 @@ export default function ResultsScreen() {
     <SafeAreaView edges={['top']} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <UserHeader
-          avatarUri={SAMPLE_USER.avatar}
-          city={SAMPLE_USER.city}
+          // O /me ainda não manda foto nem cidade do Tutor
+          avatarUri={null}
+          city={null}
           name={userName}
           onLogout={handleLogout}
           onNotifications={() => router.push({ pathname: '/notificacoes', params: { role: 'tutor' } })}

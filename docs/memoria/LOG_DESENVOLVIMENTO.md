@@ -653,3 +653,14 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Problema:** no logout, o `SessionContext` zera o `currentUser` antes do `router.replace('/')`, e a Home e os resultados mostravam por um instante o `SAMPLE_USER` ("Murilo Barbosa", a foto do pravatar e "Em Maringá"). O mesmo acontecia em qualquer momento sem usuário na sessão.
 - **O que mudou:** o `SAMPLE_USER` saiu de `src/constants/sampleData.ts`. Sem usuário, o nome fica vazio. O `UserHeader` aceita `avatarUri` e `city` nulos: sem foto mostra o ícone de pessoa, e sem cidade a linha não aparece. A Home e os resultados passam `null` nos dois, porque o `/me` ainda não manda foto nem cidade.
 - **Verificação:** Home e resultados sem usuário e o Sair da Home verificados com um teste temporário, removido depois; `npx tsc --noEmit` e a suíte completa (43 suítes, 341 testes) passaram. Falta conferir no app.
+
+## 2026-12-01: Conversa real pela API e pelo WebSocket (Bug #629)
+- **Branch:** `fix/629-chat-no-mobile-e-simulado-e-nao-usa-o-websocket`, criada da branch da #623 (precisa do id real da contratação), com a `develop` integrada; mesmo nome no back-end.
+- **Arquivos:** criados `src/services/conversations.ts`, `src/services/chatSocket.ts` e `__tests__/chat-socket-test.ts`; alterados `src/app/chat/[id].tsx`, `src/components/ChatBubble.tsx` (quem vê fica à direita, selo "Tutor"), `src/components/ChatInput.tsx` (sem anexo e áudio), `src/app/host/[id].tsx`, `src/app/minhas-contratacoes.tsx`, `src/app/reservas.tsx` e `src/app/notificacoes.tsx`; removidos `src/services/tutorMessaging.ts`, `src/services/tutorConversations.ts` e o teste do mock.
+- **Junto:** "Ver minhas reservas" do sucesso da solicitação de hospedagem não fazia nada; abre Minhas contratações.
+- **Back-end:** conversa, histórico e `joined` devolvem `role` (PR do back-end da #629).
+- **Decisões:** DT-53.
+- **Verificação:** `npx tsc --noEmit` passou; 354 testes Jest passaram. No Railway: WebSocket validado por script (401 sem token, `NOT_JOINED`, `NOT_FOUND` para quem não participa, entrega em tempo real ao outro participante, reenvio com o mesmo `clientId` sem duplicar). Nos simuladores iOS: Host e Tutor trocando mensagens nos dois sentidos, com histórico ao reabrir.
+- **Problemas e soluções:** o Host que abria a conversa pela notificação aparecia como Tutor, porque o papel vinha do parâmetro da rota; o back-end passou a devolver o papel.
+- **Ficou pendente:** o lado certo pela notificação depende do back-end da #629 no Railway. Queda de conexão, 4001 e notificação abrindo a conversa só por teste automatizado.
+- **Commits / PR:** ver o PR da #629.

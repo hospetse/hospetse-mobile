@@ -105,7 +105,6 @@ function isSpaceComplete(profile: HostProfile): boolean {
 export function profileToRegistration(profile: HostProfile): Partial<HostRegistrationData> {
   const address = profile.address;
   return {
-    status: profile.validationStatus,
     description: profile.description ?? '',
     capacity: profile.capacity ? String(profile.capacity) : '',
     acceptedSpecies: profile.acceptedSpecies.filter((item): item is PetSpecies =>
@@ -137,13 +136,13 @@ export function profileToRegistration(profile: HostProfile): Partial<HostRegistr
 }
 
 // Telas para abrir ao retomar. Rascunho com a etapa 1 pronta abre a 2, com a 1 por baixo para o voltar
-export function resumeRoutes(profile: HostProfile): string[] {
+export function resumeRoutes(profile: HostProfile) {
   if (profile.validationStatus !== 'draft') {
-    return ['/cadastro-host/analise'];
+    return ['/cadastro-host/analise'] as const;
   }
   return isSpaceComplete(profile)
-    ? ['/cadastro-host', '/cadastro-host/fotos']
-    : ['/cadastro-host'];
+    ? ['/cadastro-host', '/cadastro-host/fotos'] as const
+    : ['/cadastro-host'] as const;
 }
 
 // Só o CNPJ (14 dígitos) exige o cartão CNPJ

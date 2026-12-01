@@ -374,7 +374,18 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Teclado:** a tela usa `KeyboardAvoidingView` e `ScrollView` com `keyboardShouldPersistTaps="handled"`, usando `padding` no iOS e `height` no Android.
 - **Limite:** o `GET /me` atual não devolve os campos completos do perfil; por isso o completar perfil começa com os campos ausentes vazios. A edição parcial de perfis completos depende de uma rota de leitura futura. Nenhum backend foi alterado.
 
-### DT-44: Denúncia, aviso de penalidade e estado da conta com contrato proposto
+### DT-43: Erro de pets com perfil incompleto volta ao Perfil
+- **Data:** 2026-11-30 · **Task:** Bug #605 · **Status:** Aceita
+- **Decisão:** respostas 403 com `code: PROFILE_INCOMPLETE` ao carregar a lista ou cadastrar um pet exibem somente o botão "Voltar para o perfil", que usa `router.dismissTo('/perfil')`. A checagem fica em `src/utils/isProfileIncompleteError.ts`, usada por `pets.tsx` e `pets/cadastro.tsx`. O item "Completar perfil" aparece como o primeiro card da seção de conta.
+- **Motivo:** tentar novamente repete a chamada bloqueada e prendia o Tutor em um loop entre a tela de pets e o erro. Checar o código evita mandar ao perfil quem recebe 403 por outro motivo, como `ACCOUNT_RESTRICTED` (conta bloqueada ou suspensa), que mantém o comportamento anterior.
+- **Limite:** o código vem do contrato do backend (`pet-policy.js`, `openapi.yaml`). Nenhum backend foi alterado.
+
+### DT-44: Acesso ao Painel do Anfitrião pelo status da API
+- **Data:** 2026-11-30 · **Branch:** `bugfix/painel-de-anfitriao`
+- **Decisão:** o painel só abre com `validationStatus: approved` confirmado em `GET /api/v1/me/host`. O Perfil usa o mesmo contrato para convidar, retomar o rascunho ou acompanhar a análise. O saldo vem do campo `available` de `GET /api/v1/me/provider/balance`.
+- **Limite:** aprovação do cadastro e visibilidade nas buscas têm critérios distintos no backend. O painel apresenta apenas a aprovação e o saldo retornados pelas rotas atuais.
+
+### DT-46: Denúncia, aviso de penalidade e estado da conta com contrato proposto
 - **Data:** 2026-11-30 · **Task:** #417 · **Status:** Provisória
 - **Decisão:** a denúncia usa o `POST /api/v1/reports` real (#581) pelo `ReportModal`, no perfil do Host e nas mensagens da outra pessoa no chat. O aviso de penalidade (`PenaltyNoticeModal`, modal com fundo fosco por cima da Home, a pedido do Lucas) e as mensagens de conta restrita seguem um contrato proposto para a #582, ainda inexistente: `GET /api/v1/me/penalties/notices`, `POST /api/v1/me/penalties/{id}/acknowledge`, 403 com `ACCOUNT_SUSPENDED` (`endsAt`), `ACCOUNT_BANNED`, `ACCOUNT_INACTIVE` no `/me` e 429 no login do Auth.
 - **Simulação:** `EXPO_PUBLIC_USE_SAMPLE_PENALTIES=true` liga avisos e denúncia de exemplo. Sem a variável, o 404 do GET de avisos vale como "sem aviso".

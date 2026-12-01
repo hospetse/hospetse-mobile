@@ -531,9 +531,30 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **O que mudou:** os formulários do Tutor e do pet aceitam `DD/MM/AAAA` com barras automáticas e enviam `AAAA-MM-DD` à API. A edição de pet preenche o campo no formato brasileiro a partir da data salva.
 - **Colagem:** uma data completa colada em `AAAA-MM-DD` é convertida para exibição antes de aplicar a máscara, preservando dia, mês e ano.
 - **Verificação:** teste de edição do pet cobre a exibição da data salva, a rejeição de um dia inválido, o formato enviado e a colagem de uma data ISO. Falta validar a digitação no Expo Go.
+
+## 2026-11-30: Correção do loop de pets com perfil incompleto (Bug #605)
+- **Objetivo:** impedir que o Tutor repita a tentativa de carregar ou cadastrar pets quando o perfil está incompleto e orientar o preenchimento do perfil.
+- **Branch:** `fix/605-cadastrar-pet-fica-em-loop-quando-o-perfil-do-tutor-esta-incompleto`, renomeada localmente a partir da branch da #293.
+- **Arquivos:** alterados `src/app/pets.tsx`, `src/app/pets/cadastro.tsx` e `src/app/perfil.tsx`; criado `__tests__/pets-profile-test.tsx`.
+- **O que mudou:** erros 403 na lista e no cadastro de pets agora mostram "Voltar para o perfil" e usam `router.dismissTo('/perfil')`; "Completar perfil" passou para o primeiro card da seção de conta.
+- **Decisões:** DT-43.
+- **Verificação:** `npx tsc --noEmit`, `npm test -- --runInBand` (30 suítes, 252 testes), `npx expo export --platform web` e `git diff --check` passaram. `npx expo lint` não rodou porque o projeto não possui configuração de ESLint e a instalação foi recusada.
+- **Problemas e soluções:** o botão "Tentar novamente" repetia a chamada 403 e mantinha o Tutor no fluxo; o erro agora oferece retorno direto ao Perfil.
+- **Revisão do PR !158 (Murilo):** a checagem passou de "qualquer 403" para 403 com `code: PROFILE_INCOMPLETE`, num helper compartilhado (`src/utils/isProfileIncompleteError.ts`), para que `ACCOUNT_RESTRICTED` e outros 403 não levem ao perfil. O teste do cadastro tinha a asserção `Tente novamente` (sem efeito) e foi corrigido; entraram testes de 403 `ACCOUNT_RESTRICTED` na lista e no cadastro, que falham com a lógica antiga. Texto da DT-43 corrigido. Verificação: `tsc --noEmit` e 31 suítes com 255 testes passaram.
+- **Ficou pendente:** validar visualmente no Expo Go.
+- **Commits / PR:** commits `b61a208`, `4bf3910` e `db9e98b` enviados; PR !158 aberto para a `develop`, com o Bug #605 vinculado e atualizado após a integração da `develop`.
+
+## 2026-11-30: Acesso ao Painel do Anfitrião pela API
+
+- **Branch:** `bugfix/painel-de-anfitriao`, baseada na `develop` (`c90e9df`).
+- **O que mudou:** o Perfil, a análise e o painel usam `GET /api/v1/me/host` como fonte do status. O painel exige aprovação e mostra o saldo retornado pela API. O card de ganhos mensais saiu até existir regra de cálculo.
+- **Revisão:** corrigidos a tipagem e o mock de foco dos testes. O rascunho local é limpo ao trocar de conta, com teste de regressão.
+- **Verificação:** typecheck, exportação web, `git diff --check` e 261 testes Jest em 31 suítes passaram.
+- **Ficou pendente:** testar em aparelho com contas reais. O lint depende de configurar o ESLint no mobile.
+
 ## 2026-11-30: Denúncia, aviso de penalidade e conta restrita no Mobile (#417)
 - **Branch:** `feature/417-implementar-a-denuncia-o-aviso-de-penalidade-e-as-mensagens-de-conta-restrita-no-mobile`, da `develop` (`dd32940`), na worktree `hospetse_v1/worktrees/mobile-417`.
 - **Arquivos:** criados `src/components/PenaltyNoticeModal.tsx` (aviso em modal com fundo fosco, aberto pela Home), `src/components/ReportModal.tsx`, `src/services/reports.ts`, `src/services/penalties.ts`, `src/utils/accountStateMessage.ts` e quatro testes; alterados `src/app/index.tsx` (mensagens por estado da conta e limpeza do acesso), `src/app/home.tsx` (abre o aviso), `src/app/host/[id].tsx`, `src/app/chat/[id].tsx`, `src/components/ChatBubble.tsx`, `src/components/Icon.tsx` (`warning`) e `src/services/hosts.ts` (`userId?`).
-- **Decisões:** DT-44.
+- **Decisões:** DT-46.
 - **Verificação:** `npx tsc --noEmit` passou; 34 suítes e 273 testes Jest passaram (já com a develop do PR 156); aviso conferido na web com `EXPO_PUBLIC_USE_SAMPLE_PENALTIES=true`. Contrato da #582 não existe no back-end; integração real não testada.
 - **Commits / PR:** ver o PR da #417. A integração final do aviso e das mensagens de conta depende da #582.

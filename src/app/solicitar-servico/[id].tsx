@@ -15,17 +15,37 @@ import { Skeleton } from '../../components/Skeleton';
 import { SwitchRow } from '../../components/SwitchRow';
 import type { ServiceType } from '../../constants/search';
 import { theme } from '../../constants/theme';
-import { formatHostLocation, getHostPage, HostDetails, HostNotFoundError } from '../../services/hosts';
+import {
+  formatHostLocation,
+  getHostPage,
+  HostDetails,
+  HostNotFoundError,
+  lowestPrice,
+} from '../../services/hosts';
 import { listMyPets, Pet } from '../../services/pets';
 import {
   createServiceRequest,
+  formatServiceAddress,
   newServiceRequestKey,
   ServiceRequest,
+  ServiceRequestAddress,
   ServiceRequestError,
+  ServiceRequestField,
+  ServiceRequestMedication,
   toServiceRequestError,
 } from '../../services/serviceRequests';
+import {
+  addHours,
+  AddressField,
+  EMPTY_ADDRESS,
+  EMPTY_MEDICATION,
+  MedicationValues,
+  toMedication,
+  validateServiceAddress,
+} from '../../utils/serviceRequestForm';
 import { formatDate, fromIsoDate, toIsoDate } from '../../utils/calendar';
 import { isProfileIncompleteError } from '../../utils/isProfileIncompleteError';
+import { formatZipCode } from '../../utils/formatZipCode';
 import { serviceFromParam } from '../../utils/searchParams';
 import { formatCurrency } from '../../utils/money';
 
@@ -47,29 +67,42 @@ export function availableTimeSlots(date: Date | null, now: Date = new Date()): s
 }
 
 type ServiceKind = Exclude<ServiceType, 'Pet Hotel'>;
+// 'profile-incomplete': a lista de pets respondeu PROFILE_INCOMPLETE (a conta ainda não é Tutor)
 type LoadState = 'loading' | 'ready' | 'not-found' | 'profile-incomplete' | 'error';
-type FormFieldName = 'pet' | 'date' | 'time' | 'address' | 'accessInstructions' | 'medication';
+type FormFieldName = ServiceRequestField;
 type FormErrors = Partial<Record<FormFieldName, string>>;
+
+// Durações da visita do Pet Sitter, em horas
+const VISIT_HOURS = [1, 2, 3];
+
+// Campos do endereço, na ordem da tela
+const ADDRESS_FIELDS: { field: AddressField; label: string; placeholder: string }[] = [
+  { field: 'zipCode', label: 'CEP', placeholder: '00000-000' },
+  { field: 'street', label: 'Rua', placeholder: 'Rua das Flores' },
+  { field: 'number', label: 'Número', placeholder: '123' },
+  { field: 'complement', label: 'Complemento', placeholder: 'Apto 12 (opcional)' },
+  { field: 'neighborhood', label: 'Bairro', placeholder: 'Pinheiros' },
+  { field: 'city', label: 'Cidade', placeholder: 'São Paulo' },
+  { field: 'state', label: 'Estado (UF)', placeholder: 'SP' },
+];
 
 type ServiceConfig = {
   title: string;
   description: string;
-  price: number;
   offersMedication: boolean;
 };
 
-// TODO(#564): obter preço, duração e oferta de medicamentos do prestador no contrato real.
+// O preço vem do serviço do prestador (GET /api/v1/providers/{id}).
+// TODO(#564): obter a duração e a oferta de medicamentos do prestador no contrato real.
 const SERVICE_CONFIG: Record<ServiceKind, ServiceConfig> = {
   'Pet Walker': {
     title: 'Passeio',
     description: 'Um passeio individual para o seu pet, no horário combinado.',
-    price: 50,
     offersMedication: false,
   },
   'Pet Sitter': {
     title: 'Visita',
     description: 'Cuidados e companhia para o seu pet no endereço informado.',
-    price: 70,
     offersMedication: true,
   },
 };
@@ -80,6 +113,8 @@ function failureMessage(error: ServiceRequestError | null): string {
       return 'Complete seu cadastro para solicitar este serviço.';
     case 'unavailable':
       return 'O prestador não está disponível nesse horário. Escolha outra data ou horário.';
+    case 'pet-busy':
+      return 'Esse pet já tem uma contratação nesse horário. Escolha outra data ou horário.';
     case 'idempotency':
       return 'Essa solicitação já foi enviada. Confira Minhas contratações.';
     case 'session-expired':
@@ -101,20 +136,28 @@ export default function ServiceRequestScreen() {
   const serviceType: ServiceKind | null =
     serviceParam === 'Pet Walker' || serviceParam === 'Pet Sitter' ? serviceParam : null;
   const config = serviceType ? SERVICE_CONFIG[serviceType] : null;
+  // Visita (Pet Sitter) manda o horário de fim; passeio não
+  const isVisit = serviceType === 'Pet Sitter';
 
   const [provider, setProvider] = useState<HostDetails | null>(null);
+  // Medicamento só quando o prestador administra (vem do /providers/{id}). Sem esse dado, vale o padrão do serviço
+  const offersMedication = provider?.care
+    ? provider.care.administersMedication
+    : (config?.offersMedication ?? false);
   const [pets, setPets] = useState<Pet[]>([]);
   const [state, setState] = useState<LoadState>('loading');
   const [attempt, setAttempt] = useState(0);
   const [selectedPet, setSelectedPet] = useState<string | null>(null);
   const [date, setDate] = useState(fromIsoDate(checkIn));
   const [time, setTime] = useState<string | null>(null);
-  // TODO(#564): trocar o texto livre pelo formato de endereço definido no contrato.
-  const [address, setAddress] = useState('');
+  // Endereço estruturado do POST /api/v1/service-requests. A cidade começa com a do prestador
+  const [address, setAddress] = useState<ServiceRequestAddress>(EMPTY_ADDRESS);
+  // Só na visita: quantas horas ela dura. O fim do passeio é calculado pelo back-end
+  const [visitHours, setVisitHours] = useState(VISIT_HOURS[0]);
   const [tutorAbsent, setTutorAbsent] = useState(false);
   const [accessInstructions, setAccessInstructions] = useState('');
   const [needsMedication, setNeedsMedication] = useState(false);
-  const [medication, setMedication] = useState('');
+  const [medication, setMedication] = useState<MedicationValues>(EMPTY_MEDICATION);
   const [errors, setErrors] = useState<FormErrors>({});
   const [showDate, setShowDate] = useState(false);
   const [sending, setSending] = useState(false);
@@ -133,6 +176,11 @@ export default function ServiceRequestScreen() {
           return;
         }
         setProvider(page.host);
+        // O serviço precisa ser na cidade do prestador: ela já vem preenchida
+        const providerCity = page.host.location.city;
+        if (providerCity) {
+          setAddress((current) => (current.city ? current : { ...current, city: providerCity }));
+        }
         setPets(myPets);
         if (petId && myPets.some((pet) => pet.id === petId)) {
           setSelectedPet(petId);
@@ -186,16 +234,34 @@ export default function ServiceRequestScreen() {
     if (!time) {
       next.time = 'Escolha o horário do serviço.';
     }
-    if (!address.trim()) {
-      next.address = 'Informe o endereço do serviço.';
+    Object.assign(next, validateServiceAddress(address));
+    if (isVisit && time && !addHours(time, visitHours)) {
+      next.duration = 'A visita precisa terminar antes da meia-noite.';
     }
     if (tutorAbsent && !accessInstructions.trim()) {
       next.accessInstructions = 'Explique como o prestador poderá entrar.';
     }
-    if (config.offersMedication && needsMedication && !medication.trim()) {
-      next.medication = 'Descreva o medicamento e como administrá-lo.';
+    if (offersMedication && needsMedication) {
+      const result = toMedication(medication);
+      if ('error' in result) {
+        next.medication = result.error;
+      }
     }
     return next;
+  }
+
+  function updateAddress(field: AddressField, value: string) {
+    setAddress((current) => ({
+      ...current,
+      [field]: field === 'zipCode' ? formatZipCode(value) : value,
+    }));
+    clearError(field);
+    clearError('address');
+  }
+
+  function updateMedication(changes: Partial<MedicationValues>) {
+    setMedication((current) => ({ ...current, ...changes }));
+    clearError('medication');
   }
 
   async function handleSubmit() {
@@ -206,6 +272,21 @@ export default function ServiceRequestScreen() {
     setErrors(nextErrors);
     if (sendingNow.current || Object.keys(nextErrors).length > 0 || !provider || !selectedPet || !date || !time) {
       return;
+    }
+    // Prestador sem serviço ativo não tem preço nem serviceId: não dá para solicitar
+    const price = lowestPrice(provider);
+    const providerService = provider.services[0];
+    if (price === null || !providerService) {
+      setFailure({ kind: 'generic' });
+      return;
+    }
+    let medicationInput: ServiceRequestMedication | null = null;
+    if (offersMedication && needsMedication) {
+      const result = toMedication(medication);
+      if ('error' in result) {
+        return;
+      }
+      medicationInput = result.medication;
     }
 
     const pet = pets.find((item) => item.id === selectedPet);
@@ -223,6 +304,7 @@ export default function ServiceRequestScreen() {
     try {
       const created = await createServiceRequest(
         {
+          serviceId: providerService.id,
           providerId: provider.id,
           providerName: provider.name,
           providerLocation: formatHostLocation(provider),
@@ -232,10 +314,12 @@ export default function ServiceRequestScreen() {
           petName: pet.name,
           date: toIsoDate(date),
           time,
-          address: address.trim(),
+          endTime: isVisit ? addHours(time, visitHours) : null,
+          address,
+          tutorAbsent,
           accessInstructions: tutorAbsent ? accessInstructions.trim() : null,
-          medication: config.offersMedication && needsMedication ? medication.trim() : null,
-          price: config.price,
+          medication: medicationInput,
+          price,
         },
         requestKey.current,
       );
@@ -332,6 +416,8 @@ export default function ServiceRequestScreen() {
   const selectedPetName = pets.find((pet) => pet.id === selectedPet)?.name;
   const timeSlots = availableTimeSlots(date);
   const providerLocation = formatHostLocation(provider);
+  // Preço real do serviço do prestador; null quando ele não tem serviço ativo
+  const servicePrice = lowestPrice(provider);
   const actionTitle = serviceType === 'Pet Walker' ? 'Solicitar passeio' : 'Solicitar visita';
 
   return (
@@ -416,19 +502,46 @@ export default function ServiceRequestScreen() {
         {date && timeSlots.length === 0 ? <Text style={styles.emptyPets}>Não há horários restantes para hoje. Escolha outra data.</Text> : null}
         <FieldError message={errors.time} />
 
+        {isVisit ? (
+          <>
+            <Text style={styles.subsectionTitle}>Duração da visita</Text>
+            <View accessibilityRole="radiogroup" style={styles.timeSlots}>
+              {VISIT_HOURS.map((hours) => (
+                <TouchableOpacity
+                  accessibilityLabel={`${hours} ${hours === 1 ? 'hora' : 'horas'}`}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: hours === visitHours }}
+                  key={hours}
+                  onPress={() => {
+                    setVisitHours(hours);
+                    clearError('duration');
+                  }}
+                  style={[styles.timeSlot, hours === visitHours ? styles.timeSlotSelected : null]}
+                >
+                  <Text style={[styles.timeText, hours === visitHours ? styles.timeTextSelected : null]}>{hours}h</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <FieldError message={errors.duration} />
+          </>
+        ) : null}
+
         <Text style={styles.sectionTitle}>Onde será?</Text>
-        <FormField
-          error={errors.address}
-          label="Endereço do serviço"
-          multiline
-          onChangeText={(value) => {
-            setAddress(value);
-            clearError('address');
-          }}
-          placeholder="Rua, número, bairro e cidade"
-          style={styles.multilineInput}
-          value={address}
-        />
+        {/* "fora da área de atendimento": cidade ou bairro que o prestador não atende */}
+        <FieldError message={errors.address} />
+        {ADDRESS_FIELDS.map(({ field, label, placeholder }) => (
+          <FormField
+            autoCapitalize={field === 'state' ? 'characters' : 'sentences'}
+            error={errors[field]}
+            key={field}
+            keyboardType={field === 'zipCode' ? 'number-pad' : 'default'}
+            label={label}
+            maxLength={field === 'state' ? 2 : field === 'zipCode' ? 9 : undefined}
+            onChangeText={(value) => updateAddress(field, value)}
+            placeholder={placeholder}
+            value={address[field] ?? ''}
+          />
+        ))}
 
         <SwitchRow
           description="Informe os detalhes para o prestador entrar com segurança."
@@ -454,10 +567,10 @@ export default function ServiceRequestScreen() {
           />
         ) : null}
 
-        {config.offersMedication ? (
+        {offersMedication ? (
           <View style={styles.medicationSection}>
             <SwitchRow
-              description="O serviço simulado oferece administração de medicamentos."
+              description="Este prestador administra medicamentos."
               onValueChange={(value) => {
                 setNeedsMedication(value);
                 clearError('medication');
@@ -466,18 +579,34 @@ export default function ServiceRequestScreen() {
               value={needsMedication}
             />
             {needsMedication ? (
-              <FormField
-                error={errors.medication}
-                label="Medicamento e instruções"
-                multiline
-                onChangeText={(value) => {
-                  setMedication(value);
-                  clearError('medication');
-                }}
-                placeholder="Informe o nome, dose e horário"
-                style={styles.multilineInput}
-                value={medication}
-              />
+              <>
+                <FormField
+                  label="Medicamento"
+                  onChangeText={(value) => updateMedication({ type: value })}
+                  placeholder="Ex.: Vermífugo"
+                  value={medication.type}
+                />
+                <FormField
+                  keyboardType="numbers-and-punctuation"
+                  label="Horários"
+                  onChangeText={(value) => updateMedication({ times: value })}
+                  placeholder="Ex.: 08:00, 20:00"
+                  value={medication.times}
+                />
+                <FormField
+                  label="Por quanto tempo"
+                  onChangeText={(value) => updateMedication({ duration: value })}
+                  placeholder="Ex.: 7 dias"
+                  value={medication.duration}
+                />
+                <FormField
+                  error={errors.medication}
+                  label="Como dar"
+                  onChangeText={(value) => updateMedication({ method: value })}
+                  placeholder="Ex.: oral, junto com a ração"
+                  value={medication.method}
+                />
+              </>
             ) : null}
           </View>
         ) : null}
@@ -487,11 +616,22 @@ export default function ServiceRequestScreen() {
           <SummaryRow label="Serviço" value={config.title} />
           <SummaryRow label="Pet" value={selectedPetName ?? 'Escolha um pet'} />
           <SummaryRow label="Data" value={date ? formatDate(date) : 'Escolha uma data'} />
-          <SummaryRow label="Horário" value={time ?? 'Escolha um horário'} />
-          <SummaryRow label="Endereço" value={address.trim() || 'Informe o endereço'} />
+          <SummaryRow
+            label="Horário"
+            value={
+              time
+                ? isVisit && addHours(time, visitHours)
+                  ? `${time} às ${addHours(time, visitHours)}`
+                  : time
+                : 'Escolha um horário'
+            }
+          />
+          <SummaryRow label="Endereço" value={formatServiceAddress(address) || 'Informe o endereço'} />
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Total</Text>
-            <Text style={styles.totalValue}>{formatCurrency(config.price)}</Text>
+            <Text style={styles.totalValue}>
+              {servicePrice !== null ? formatCurrency(servicePrice) : 'Indisponível'}
+            </Text>
           </View>
         </View>
       </ScrollView>

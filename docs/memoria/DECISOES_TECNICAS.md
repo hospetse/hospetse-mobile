@@ -374,6 +374,12 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Teclado:** a tela usa `KeyboardAvoidingView` e `ScrollView` com `keyboardShouldPersistTaps="handled"`, usando `padding` no iOS e `height` no Android.
 - **Limite:** o `GET /me` atual não devolve os campos completos do perfil; por isso o completar perfil começa com os campos ausentes vazios. A edição parcial de perfis completos depende de uma rota de leitura futura. Nenhum backend foi alterado.
 
+### DT-44: Check-in do Host na tela de hospedagens ativas
+- **Data:** 2026-11-29 · **Task:** #537 · **Status:** Provisória
+- **Decisão:** a tela `/hospedagem-ativa` mostra duas listas: `Aguardando check-in` (`GET ...?status=accepted`) e `Em andamento` (`GET ...?status=checked_in`). O botão de check-in (`PATCH /api/v1/reservations/{id}/check-in`, #536) aparece só quando a data de início chegou (`canCheckInOn`, em `src/utils/hostStays.ts`). Telefone e endereço do Tutor aparecem só depois do check-in, porque o back-end só os envia nesse caso.
+- **Rotina:** depois do check-in, a hospedagem em andamento ganha o botão `Registrar rotina`, que abre `/rotina/[id]` (#539, `POST /api/v1/reservations/{id}/activities`). Atividades, alimentação e comportamento são obrigatórios; passeio e banho, opcionais; a medicação aparece só quando a solicitação informou medicamentos, com horário HH:MM de hoje. A tela recebe só o id, o nome do pet e um sinal de medicação.
+- **Limite:** os textos de erro do check-in e da rotina são provisórios, até o design.
+
 ### DT-43: Erro de pets com perfil incompleto volta ao Perfil
 - **Data:** 2026-11-30 · **Task:** Bug #605 · **Status:** Aceita
 - **Decisão:** respostas 403 com `code: PROFILE_INCOMPLETE` ao carregar a lista ou cadastrar um pet exibem somente o botão "Voltar para o perfil", que usa `router.dismissTo('/perfil')`. A checagem fica em `src/utils/isProfileIncompleteError.ts`, usada por `pets.tsx` e `pets/cadastro.tsx`. O item "Completar perfil" aparece como o primeiro card da seção de conta.

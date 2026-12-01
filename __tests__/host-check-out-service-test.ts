@@ -74,9 +74,9 @@ describe('Serviço de hospedagens em andamento com a API real', () => {
 
   test('cada erro da API vira a mensagem da tela', () => {
     expect(hostCheckOutErrorMessage(apiError(409, 'RESERVATION_NOT_IN_PROGRESS'))).toBe(
-      'Esta hospedagem não está em andamento. Atualize a lista para conferir.',
+      'Esta hospedagem não está mais em andamento. Atualize a lista para conferir.',
     );
-    expect(hostCheckOutErrorMessage(apiError(404, 'NOT_FOUND'))).toBe('Hospedagem não encontrada.');
+    expect(hostCheckOutErrorMessage(apiError(404, 'NOT_FOUND'))).toBe('Não encontramos esta hospedagem. Atualize a lista e tente de novo.');
     expect(hostCheckOutErrorMessage(networkError())).toBe(
       'Não foi possível conectar. Verifique sua internet e tente de novo.',
     );

@@ -12,7 +12,7 @@ Lista viva. Mova os itens entre as seções conforme o estado real, e apague da 
 - **#293:** PR !148 atualizado para completar perfil; falta validação visual no Expo Go e revisão.
 - **Bug #605:** PR !158 aberto (ajustes da revisão do Murilo aplicados) com a correção na branch `fix/605-cadastrar-pet-fica-em-loop-quando-o-perfil-do-tutor-esta-incompleto`; falta validar visualmente no Expo Go.
 - **#546 (check-out):** PR 151 aberto para a `develop`, aguardando revisão final. A API real é o padrão; dados de exemplo só com `EXPO_PUBLIC_USE_SAMPLE_STAYS=true`.
-- **#537 (check-in):** só depois do merge do PR 151, criar a branch a partir da `develop`.
+- **#537 (check-in):** PR 153 aberto para a `develop` (DT-44). Falta validar no Expo Go. A tela de registro de rotina também está feita (`/rotina/[id]`).
 - **#556:** PR !136 aberto para a `develop`; falta validação visual no Expo Go e revisão.
 
 ## Pendente

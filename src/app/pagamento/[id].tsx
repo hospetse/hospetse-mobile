@@ -13,11 +13,11 @@ import {
   CardInput,
   formatCardExpiration,
   formatCardNumber,
-  getMockReservation,
+  getReservation,
   newPaymentIdempotencyKey,
-  payMockReservation,
+  payReservation,
   paymentErrorMessage,
-  tokenizeSandboxCard,
+  tokenizeTestCard,
   validateCard,
   PaymentReceipt,
   PaymentValidationErrors,
@@ -57,7 +57,7 @@ export default function PaymentScreen() {
 
   useEffect(() => {
     let active = true;
-    getMockReservation(id)
+    getReservation(id)
       .then((found) => {
         if (!active) return;
         setReservation(found);
@@ -107,8 +107,8 @@ export default function PaymentScreen() {
     setSending(true);
     setFailure(null);
     try {
-      const token = await tokenizeSandboxCard(card);
-      const paid = await payMockReservation(reservation, token, paymentKey.current);
+      const token = await tokenizeTestCard(card);
+      const paid = await payReservation(reservation, token, paymentKey.current);
       setReceipt(paid);
     } catch (error) {
       setFailure(paymentErrorMessage(error));
@@ -198,7 +198,7 @@ export default function PaymentScreen() {
         </View>
 
         <Text style={styles.sectionTitle}>Dados do cartão</Text>
-        <Text style={styles.security}>Seu cartão é tokenizado pelo sandbox. O app não salva o número nem o código de segurança.</Text>
+        <Text style={styles.security}>Ambiente de teste: use um cartão de teste do Stripe. O app não salva o número nem o código de segurança.</Text>
         <FormField
           error={errors.number}
           inputRef={numberRef}

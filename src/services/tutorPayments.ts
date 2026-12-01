@@ -1,7 +1,8 @@
 import axios from 'axios';
 
+import { backendApi } from './api';
 import type { TutorReservation } from './tutorReservations';
-import { listMyReservations, updateMockReservationStatus } from './tutorReservations';
+import { listMyReservations } from './tutorReservations';
 
 export type CardInput = {
   number: string;
@@ -18,6 +19,8 @@ export type PaymentError =
   | { kind: 'declined' }
   | { kind: 'unavailable' }
   | { kind: 'already-paid' }
+  | { kind: 'processing' }
+  | { kind: 'test-card-only' }
   | { kind: 'generic' };
 
 export type PaymentReceipt = {
@@ -32,8 +35,6 @@ type TokenizedCard = {
   token: string;
   lastFour: string;
 };
-
-const paymentAttempts = new Map<string, PaymentReceipt>();
 
 export function onlyCardDigits(value: string): string {
   return value.replace(/\D/g, '').slice(0, 16);
@@ -93,42 +94,74 @@ export function validateCard(input: CardInput, today = new Date()): PaymentValid
 export function newPaymentIdempotencyKey(): string {
   return `payment-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
-// Simula o token devolvido pelo SDK de sandbox. O número nunca sai desta função.
-export async function tokenizeSandboxCard(input: CardInput): Promise<TokenizedCard> {
+// Cartões de teste do Stripe → token de teste do Stripe (o back-end só aceita pm_...). O número nunca sai desta função.
+// shortcut: só os cartões de teste funcionam; trocar pelo SDK @stripe/stripe-react-native antes de cobrar cartão real
+const TEST_CARD_TOKENS: Record<string, string> = {
+  '4242424242424242': 'pm_card_visa',
+  '4000000000000002': 'pm_card_chargeDeclined',
+};
+
+export async function tokenizeTestCard(input: CardInput): Promise<TokenizedCard> {
   const number = onlyCardDigits(input.number);
-  return { token: `sandbox-card-${number.slice(-4)}-${Date.now()}`, lastFour: number.slice(-4) };
+  const token = TEST_CARD_TOKENS[number];
+  if (!token) {
+    throw { kind: 'test-card-only' } satisfies PaymentError;
+  }
+  return { token, lastFour: number.slice(-4) };
 }
 
-// Simula o POST de pagamento até a TSK-01 publicar o contrato real.
-// No mock, o cartão de teste `4000 0000 0000 0002` representa uma recusa do gateway.
-export async function payMockReservation(
+type PaymentResponse = {
+  transactionId: string;
+  status: 'approved' | 'rejected' | 'pending';
+  amount: number;
+  createdAt: string;
+};
+
+// POST /api/v1/contracts/:id/payment (#530). A mesma chave em todo reenvio: o back-end não cobra duas vezes
+export async function payReservation(
   reservation: TutorReservation,
   card: TokenizedCard,
   idempotencyKey: string,
 ): Promise<PaymentReceipt> {
-  const previous = paymentAttempts.get(idempotencyKey);
-  if (previous) return previous;
-
-  if (reservation.status !== 'awaiting_payment') {
-    throw { kind: 'already-paid' } satisfies PaymentError;
+  let data: PaymentResponse;
+  try {
+    ({ data } = await backendApi.post<PaymentResponse>(
+      `/api/v1/contracts/${reservation.id}/payment`,
+      { paymentMethodToken: card.token },
+      { headers: { 'Idempotency-Key': idempotencyKey } },
+    ));
+  } catch (error) {
+    throw toPaymentError(error);
   }
-  if (card.lastFour === '0002') {
+
+  if (data.status === 'rejected') {
     throw { kind: 'declined' } satisfies PaymentError;
   }
-
-  const receipt: PaymentReceipt = {
-    id: `payment-${Date.now()}`,
+  if (data.status === 'pending') {
+    throw { kind: 'processing' } satisfies PaymentError;
+  }
+  return {
+    id: data.transactionId,
     reservationId: reservation.id,
-    amount: reservation.totalValue,
+    amount: data.amount,
     lastFour: card.lastFour,
-    paidAt: new Date().toISOString(),
+    paidAt: data.createdAt,
   };
-  paymentAttempts.set(idempotencyKey, receipt);
-  updateMockReservationStatus(reservation.id, 'confirmed');
-  return receipt;
 }
 
-export async function getMockReservation(id: string): Promise<TutorReservation | null> {
+// Sem resposta (rede) segue como erro do axios: paymentErrorMessage mostra "Sem conexão"
+function toPaymentError(error: unknown): unknown {
+  if (!axios.isAxiosError(error) || !error.response) {
+    return error;
+  }
+  const code = (error.response.data as { code?: string } | undefined)?.code;
+  if (code === 'RESERVATION_NOT_PAYABLE') return { kind: 'already-paid' } satisfies PaymentError;
+  if (code === 'PAYMENT_IN_PROGRESS') return { kind: 'processing' } satisfies PaymentError;
+  if (error.response.status === 503) return { kind: 'unavailable' } satisfies PaymentError;
+  return { kind: 'generic' } satisfies PaymentError;
+}
+
+export async function getReservation(id: string): Promise<TutorReservation | null> {
   const page = await listMyReservations();
   return page.items.find((item) => item.id === id) ?? null;
 }
@@ -143,6 +176,15 @@ export function paymentErrorMessage(error: unknown): { title: string; message: s
   }
   if (kind === 'already-paid') {
     return { title: 'Pagamento já realizado', message: 'Esta contratação não está mais aguardando pagamento.' };
+  }
+  if (kind === 'processing') {
+    return { title: 'Pagamento em processamento', message: 'Aguarde a confirmação em Minhas contratações antes de tentar de novo.' };
+  }
+  if (kind === 'unavailable') {
+    return { title: 'Pagamento indisponível', message: 'O pagamento está fora do ar no momento. Tente novamente em instantes.' };
+  }
+  if (kind === 'test-card-only') {
+    return { title: 'Use um cartão de teste', message: 'Ambiente de teste: use 4242 4242 4242 4242 (aprova) ou 4000 0000 0000 0002 (recusa).' };
   }
   return { title: 'Algo deu errado', message: 'Não foi possível processar o pagamento. Tente novamente.' };
 }

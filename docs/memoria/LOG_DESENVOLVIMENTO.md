@@ -653,3 +653,8 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Problema:** no logout, o `SessionContext` zera o `currentUser` antes do `router.replace('/')`, e a Home e os resultados mostravam por um instante o `SAMPLE_USER` ("Murilo Barbosa", a foto do pravatar e "Em Maringá"). O mesmo acontecia em qualquer momento sem usuário na sessão.
 - **O que mudou:** o `SAMPLE_USER` saiu de `src/constants/sampleData.ts`. Sem usuário, o nome fica vazio. O `UserHeader` aceita `avatarUri` e `city` nulos: sem foto mostra o ícone de pessoa, e sem cidade a linha não aparece. A Home e os resultados passam `null` nos dois, porque o `/me` ainda não manda foto nem cidade.
 - **Verificação:** Home e resultados sem usuário e o Sair da Home verificados com um teste temporário, removido depois; `npx tsc --noEmit` e a suíte completa (43 suítes, 341 testes) passaram. Falta conferir no app.
+
+## 2026-11-30: Alternância de papel na aba Reservas
+
+- A aba exibe Tutor, Anfitrião, Pet Sitter ou Pet Walker conforme o perfil. O seletor fica disponível para prestadores aprovados com perfil de Tutor completo. A fila de Pet Sitter e Pet Walker usa o endpoint de solicitações do cuidador.
+- A vista Tutor mostra um indicador durante a consulta e oferece nova tentativa quando a lista falha. TypeScript e 40 testes focados em reservas e notificações passaram. A conferência em aparelho ficou pendente.

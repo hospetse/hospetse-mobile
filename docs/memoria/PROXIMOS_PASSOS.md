@@ -21,7 +21,6 @@ Lista viva. Mova os itens entre as seções conforme o estado real, e apague da 
 - **Integração real da #552:** substituir o transporte simulado pela WebSocket autenticada da TSK-01 do backend; não alterar o backend nesta etapa.
 - **Integração real da #549:** substituir o histórico simulado pela API de conversas da TSK-02 do backend; não alterar o backend nesta etapa.
 - **Integração real da #565:** substituir o contrato simulado pela API da TSK-01 do backend quando publicada; não alterar o backend nesta etapa.
-- **Tela de Reservas do Tutor** ("Ver minhas reservas"): PBI #199 (HSP-PBI-046), sem task. O back-end ainda não tem a lista de reservas do Tutor.
 - **Conclusão do perfil** (HSP-PBI-002): "Completar Cadastro" só fecha o aviso.
 - **Serviços adicionais e horários de entrada e saída** na API (DT-23).
 - **Texto da "Garantia Veterinária Hospetse"** no modal de rotina: é de exemplo, confirmar com a PO.

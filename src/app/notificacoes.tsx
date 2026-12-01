@@ -48,10 +48,8 @@ export default function NotificationsScreen() {
       return;
     }
     if (reference.type === 'contract') {
-      router.push(currentRole === 'host' ? '/reservas' : {
-        pathname: '/minhas-contratacoes',
-        params: { notificationId: reference.id },
-      });
+      // O Tutor abre a contratação da notificação (pagamento aprovado, aceite...) no acompanhamento
+      router.push(currentRole === 'host' ? '/reservas' : { pathname: '/acompanhamento/[id]', params: { id: reference.id } });
       return;
     }
     if (reference.type === 'conversation') {

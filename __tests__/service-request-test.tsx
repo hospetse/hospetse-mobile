@@ -4,7 +4,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import ServiceRequestScreen, { availableTimeSlots } from '../src/app/solicitar-servico/[id]';
 import { backendApi } from '../src/services/api';
 import { clearMockServiceRequests, toServiceRequestError } from '../src/services/serviceRequests';
-import { listMyReservations, resetMockReservations } from '../src/services/tutorReservations';
 import { toIsoDate } from '../src/utils/calendar';
 import { apiError } from '../test-utils/http';
 
@@ -63,7 +62,6 @@ async function renderScreen(service = 'Pet Sitter') {
 describe('Solicitação de visita e passeio', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    resetMockReservations();
     clearMockServiceRequests();
     respond();
   });
@@ -109,7 +107,7 @@ describe('Solicitação de visita e passeio', () => {
     expect(screen.queryByText('Precisa administrar medicamento')).not.toBeOnTheScreen();
   });
 
-  test('cria a solicitação simulada e deixa-a aguardando aceite', async () => {
+  test('cria a solicitação simulada e mostra a confirmação', async () => {
     const user = await renderScreen();
 
     await user.press(screen.getByRole('radio', { name: '14:00' }));
@@ -118,15 +116,6 @@ describe('Solicitação de visita e passeio', () => {
 
     expect(await screen.findByRole('header', { name: 'Visita solicitada!' })).toBeOnTheScreen();
     expect(router.replace).not.toHaveBeenCalled();
-
-    const reservations = await listMyReservations();
-    expect(reservations.items[0]).toMatchObject({
-      status: 'requested',
-      serviceType: 'Pet Sitter',
-      scheduledTime: '14:00',
-      petId: PET_ID,
-      address: 'Rua das Flores, 123, Maringá',
-    });
   });
 
   test('mapeia erros provisórios do contrato nos campos e estados da tela', () => {
@@ -156,5 +145,19 @@ describe('Solicitação de visita e passeio', () => {
     );
     await user.press(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(await screen.findByRole('header', { name: 'Visita' })).toBeOnTheScreen();
+  });
+
+  test('sem perfil de Tutor, a tela pede o cadastro em vez de "Algo deu errado"', async () => {
+    mockedGet.mockImplementation((url: string) =>
+      url === '/api/v1/me/pets' ? Promise.reject(apiError(403, 'PROFILE_INCOMPLETE')) : Promise.resolve({ data: HOST }),
+    );
+    mockedParams.mockReturnValue({ id: HOST_ID, service: 'Pet Sitter', checkIn: futureDate(), petId: PET_ID });
+    await render(<ServiceRequestScreen />);
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole('header', { name: 'Cadastro incompleto' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull();
+    await user.press(screen.getByRole('button', { name: 'Completar cadastro' }));
+    expect(router.push).toHaveBeenCalledWith('/perfil/editar');
   });
 });

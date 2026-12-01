@@ -12,6 +12,7 @@ import { theme } from '../../constants/theme';
 import { getTutorTracking, TrackingStep, TutorTracking } from '../../services/tutorTracking';
 import { fromIsoDate, formatDate } from '../../utils/calendar';
 import { formatCurrency } from '../../utils/money';
+import { reservationsTabPath } from '../../utils/reservationsTab';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -69,7 +70,7 @@ export default function TrackingScreen() {
   function handleTab(key: 'home' | 'buscar' | 'reservas' | 'perfil') {
     if (key === 'home') router.replace('/home');
     if (key === 'buscar') router.push('/home');
-    if (key === 'reservas') router.replace('/minhas-contratacoes');
+    if (key === 'reservas') void reservationsTabPath().then((path) => router.replace(path));
     if (key === 'perfil') router.push('/perfil');
   }
 

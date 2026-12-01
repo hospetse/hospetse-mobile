@@ -13,12 +13,13 @@ import {
   CardInput,
   formatCardExpiration,
   formatCardNumber,
-  getMockReservation,
+  getReservation,
   newPaymentIdempotencyKey,
-  payMockReservation,
+  payReservation,
   paymentErrorMessage,
-  tokenizeSandboxCard,
+  tokenizeTestCard,
   validateCard,
+  PaymentError,
   PaymentReceipt,
   PaymentValidationErrors,
 } from '../../services/tutorPayments';
@@ -28,7 +29,7 @@ import { formatCurrency } from '../../utils/money';
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 
-type PaymentFailure = { title: string; message: string } | null;
+type PaymentFailure = { title: string; message: string; kind?: PaymentError['kind'] } | null;
 
 const EMPTY_CARD: CardInput = {
   number: '',
@@ -57,7 +58,7 @@ export default function PaymentScreen() {
 
   useEffect(() => {
     let active = true;
-    getMockReservation(id)
+    getReservation(id)
       .then((found) => {
         if (!active) return;
         setReservation(found);
@@ -107,15 +108,26 @@ export default function PaymentScreen() {
     setSending(true);
     setFailure(null);
     try {
-      const token = await tokenizeSandboxCard(card);
-      const paid = await payMockReservation(reservation, token, paymentKey.current);
+      const token = await tokenizeTestCard(card);
+      const paid = await payReservation(reservation, token, paymentKey.current);
       setReceipt(paid);
     } catch (error) {
-      setFailure(paymentErrorMessage(error));
+      const kind = (error as PaymentError | undefined)?.kind;
+      // Recusa encerra a tentativa: a próxima precisa de chave nova, senão o back-end devolve a mesma recusa
+      if (kind === 'declined') paymentKey.current = null;
+      setFailure({ ...paymentErrorMessage(error), kind });
     } finally {
       sendingNow.current = false;
       setSending(false);
     }
+  }
+
+  // Perfil incompleto ou conta inapta: tentar de novo repetiria a recusa (mesmo padrão do #605)
+  function closeFailure() {
+    const kind = failure?.kind;
+    setFailure(null);
+    if (kind === 'profile-incomplete') router.push('/perfil/editar');
+    else if (kind === 'account-restricted') router.back();
   }
 
   if (state === 'loading') {
@@ -198,7 +210,7 @@ export default function PaymentScreen() {
         </View>
 
         <Text style={styles.sectionTitle}>Dados do cartão</Text>
-        <Text style={styles.security}>Seu cartão é tokenizado pelo sandbox. O app não salva o número nem o código de segurança.</Text>
+        <Text style={styles.security}>Ambiente de teste: use um cartão de teste do Stripe. O app não salva o número nem o código de segurança.</Text>
         <FormField
           error={errors.number}
           inputRef={numberRef}
@@ -247,13 +259,14 @@ export default function PaymentScreen() {
         </View>
         </ScrollView>
         <View style={[styles.footer, { paddingBottom: insets.bottom + theme.spacing.medium }]}>
+          {sending ? <Text accessibilityLiveRegion="polite" style={styles.processing}>Processando pagamento…</Text> : null}
           <Button loading={sending} onPress={handlePay} title="Pagar agora" />
         </View>
       </KeyboardAvoidingView>
       <ErrorModal
-        buttonTitle="Tentar novamente"
+        buttonTitle={failure?.kind === 'profile-incomplete' ? 'Completar perfil' : failure?.kind === 'account-restricted' ? 'Entendi' : 'Tentar novamente'}
         message={failure?.message ?? ''}
-        onClose={() => setFailure(null)}
+        onClose={closeFailure}
         title={failure?.title ?? ''}
         visible={failure !== null}
       />
@@ -291,6 +304,7 @@ const styles = StyleSheet.create({
   totalLabel: { color: theme.colors.title, fontFamily: theme.fonts.bold, fontSize: theme.typography.button },
   totalValue: { color: theme.colors.button, fontFamily: theme.fonts.bold, fontSize: theme.typography.sectionTitle },
   sectionTitle: { color: theme.colors.title, fontFamily: theme.fonts.bold, fontSize: theme.typography.sectionTitle, marginTop: theme.spacing.page },
+  processing: { color: theme.colors.textMuted, fontFamily: theme.fonts.regular, fontSize: theme.typography.caption, marginBottom: theme.spacing.small, textAlign: 'center' },
   security: { color: theme.colors.textMuted, fontFamily: theme.fonts.regular, fontSize: theme.typography.caption, marginBottom: theme.spacing.medium, marginTop: theme.spacing.small },
   cardRow: { flexDirection: 'row', gap: theme.spacing.medium },
   cardField: { flex: 1 },

@@ -3,7 +3,10 @@ import { useLocalSearchParams } from 'expo-router';
 
 import ChatScreen from '../src/app/chat/[id]';
 import { backendApi } from '../src/services/api';
-import { resetMockReservations } from '../src/services/tutorReservations';
+
+jest.mock('../src/services/tutorReservations', () => ({
+  listMyReservations: jest.fn(async () => ({ items: [require('../test-utils/reservations').AWAITING_PAYMENT], total: 1 })),
+}));
 
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn(), replace: jest.fn() },
@@ -36,7 +39,6 @@ async function renderConversation(role?: 'host' | 'tutor') {
 describe('Chat a partir da contratação', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    resetMockReservations();
   });
 
   test('Tutor abre o histórico da contratação sem buscar o Host na API', async () => {

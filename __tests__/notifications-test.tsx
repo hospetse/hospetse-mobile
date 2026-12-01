@@ -64,8 +64,8 @@ describe('Notificações', () => {
     fireEvent.press(view.getByRole('button', { name: /Pagamento aprovado/ }));
 
     expect(router.push).toHaveBeenCalledWith({
-      pathname: '/minhas-contratacoes',
-      params: { notificationId: 'contract-1' },
+      pathname: '/acompanhamento/[id]',
+      params: { id: 'contract-1' },
     });
   });
 

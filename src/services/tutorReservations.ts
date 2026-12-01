@@ -1,7 +1,8 @@
 import type { ServiceType } from '../constants/search';
+import { isProfileIncompleteError } from '../utils/isProfileIncompleteError';
+import { backendApi } from './api';
 
-// Contrato provisório da futura lista de contratações do Tutor (#534).
-// A API HSP-PBI-046-TSK-01 ainda não está disponível; os dados abaixo permitem validar a tela.
+// Lista de contratações do Tutor (#534), vinda de GET /api/v1/me/contracts (HSP-PBI-046-TSK-01).
 export type TutorReservationStatus =
   | 'awaiting_payment'
   | 'requested'
@@ -22,7 +23,8 @@ export type TutorReservation = {
   petName: string;
   startDate: string;
   endDate: string;
-  dailyPrice: number;
+  // Ausente na lista da API: só a solicitação de visita/passeio simulada (#565) preenche
+  dailyPrice?: number;
   totalValue: number;
   notes?: string | null;
   createdAt?: string;
@@ -34,67 +36,68 @@ export type TutorReservation = {
   medication?: string | null;
 };
 
-const INITIAL_MOCK_RESERVATIONS: TutorReservation[] = [
-  {
-    id: 'reservation-awaiting-payment',
-    status: 'awaiting_payment',
-    hostId: 'host-demo-1',
-    hostName: 'Recanto Pata Mansa',
-    hostLocation: 'Maringá, Paraná',
-    hostPicture: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=600',
-    petId: 'pet-demo-1',
-    petName: 'Paçoca',
-    startDate: '2026-12-18',
-    endDate: '2026-12-21',
-    dailyPrice: 250,
-    totalValue: 750,
-  },
-  {
-    id: 'reservation-in-progress',
-    status: 'in_progress',
-    hostId: 'host-demo-2',
-    hostName: 'Casa do Aconchego',
-    hostLocation: 'Londrina, Paraná',
-    hostPicture: null,
-    petId: 'pet-demo-2',
-    petName: 'Luna',
-    startDate: '2026-11-20',
-    endDate: '2026-11-23',
-    dailyPrice: 180,
-    totalValue: 540,
-  },
-];
-
-let mockReservations: TutorReservation[] = [...INITIAL_MOCK_RESERVATIONS];
-
 export type TutorReservationsPage = {
   items: TutorReservation[];
   total: number;
 };
 
-// TODO(#534): substituir pelo GET da TSK-01 quando o backend publicar o contrato.
+// Item de GET /api/v1/me/contracts (#533). O filtro "só do Tutor logado" é do back-end, pelo JWT
+type ContractItem = {
+  id: string;
+  type: 'hospedagem' | 'visita' | 'passeio';
+  status: string;
+  provider: { id: string; name: string; city: string | null; pictureUrl: string | null };
+  pet: { id: string; name: string };
+  startDate: string;
+  endDate: string | null;
+  totalValue: number;
+};
+
+// Status do back-end (Glossário) → status que as telas do App já usam
+const STATUS: Record<string, TutorReservationStatus> = {
+  requested: 'requested',
+  awaiting_payment: 'awaiting_payment',
+  accepted: 'confirmed',
+  checked_in: 'in_progress',
+  checked_out: 'completed',
+  completed: 'completed',
+  rejected: 'cancelled',
+  cancelled: 'cancelled',
+};
+
+const SERVICE_TYPE: Record<ContractItem['type'], ServiceType> = {
+  hospedagem: 'Pet Hotel',
+  visita: 'Pet Sitter',
+  passeio: 'Pet Walker',
+};
+
+export function toReservation(item: ContractItem): TutorReservation {
+  return {
+    id: item.id,
+    status: STATUS[item.status] ?? 'requested',
+    hostId: item.provider.id,
+    hostName: item.provider.name,
+    hostLocation: item.provider.city ?? '',
+    hostPicture: item.provider.pictureUrl,
+    petId: item.pet.id,
+    petName: item.pet.name,
+    startDate: item.startDate,
+    endDate: item.endDate ?? item.startDate,
+    totalValue: item.totalValue,
+    serviceType: SERVICE_TYPE[item.type],
+  };
+}
+
+// shortcut: só a primeira página (50, o máximo da API); paginar a tela quando um Tutor passar disso
 export async function listMyReservations(): Promise<TutorReservationsPage> {
-  return { items: [...mockReservations], total: mockReservations.length };
-}
-
-// Mantém a contratação simulada visível em Minhas contratações nesta sessão.
-export function addMockReservation(reservation: TutorReservation): void {
-  mockReservations = [reservation, ...mockReservations];
-}
-
-export function updateMockReservationStatus(
-  id: string,
-  status: TutorReservationStatus,
-): TutorReservation | null {
-  const current = mockReservations.find((reservation) => reservation.id === id);
-  if (!current) {
-    return null;
+  try {
+    const { data } = await backendApi.get<{ items: ContractItem[]; total: number }>('/api/v1/me/contracts', {
+      params: { pageSize: 50 },
+    });
+    return { items: data.items.map(toReservation), total: data.total };
+  } catch (error) {
+    // Conta sem perfil de Tutor (só Host, por exemplo) não tem contratações: o back-end responde 403 PROFILE_INCOMPLETE
+    if (isProfileIncompleteError(error)) return { items: [], total: 0 };
+    throw error;
   }
-  const updated = { ...current, status };
-  mockReservations = mockReservations.map((reservation) => (reservation.id === id ? updated : reservation));
-  return updated;
-}
-
-export function resetMockReservations(): void {
-  mockReservations = [...INITIAL_MOCK_RESERVATIONS];
 }

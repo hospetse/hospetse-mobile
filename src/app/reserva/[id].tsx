@@ -26,10 +26,11 @@ import {
 } from '../../services/reservations';
 import { DateRange, formatDate, fromIsoDate, toIsoDate } from '../../utils/calendar';
 import { countNights } from '../../utils/chat';
+import { isProfileIncompleteError } from '../../utils/isProfileIncompleteError';
 import { formatCurrency } from '../../utils/money';
 import { validateReservation } from '../../utils/validateReservation';
 
-type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
+type LoadState = 'loading' | 'ready' | 'not-found' | 'profile-incomplete' | 'error';
 type ModalKind = 'unavailable' | 'pet-not-allowed' | 'profile-incomplete' | 'generic';
 
 // Textos dos modais de erro do protótipo
@@ -110,7 +111,8 @@ export default function ReservationScreen() {
       })
       .catch((error) => {
         if (active) {
-          setState(error instanceof HostNotFoundError ? 'not-found' : 'error');
+          // Sem perfil de Tutor, a lista de pets responde 403 PROFILE_INCOMPLETE: tentar de novo repetiria o erro (#605)
+          setState(error instanceof HostNotFoundError ? 'not-found' : isProfileIncompleteError(error) ? 'profile-incomplete' : 'error');
         }
       });
     return () => {
@@ -203,6 +205,19 @@ export default function ReservationScreen() {
         <Skeleton height={64} width="100%" />
         <Skeleton height={64} width="100%" />
         <Skeleton height={96} width="100%" />
+      </View>
+    );
+  }
+
+  if (state === 'profile-incomplete') {
+    return (
+      <View style={[styles.screen, styles.message]}>
+        <Text accessibilityRole="header" style={styles.messageTitle}>{MODALS['profile-incomplete'].title}</Text>
+        <Text style={styles.messageText}>{MODALS['profile-incomplete'].message}</Text>
+        <Button onPress={() => router.push('/perfil/editar')} title={MODALS['profile-incomplete'].button} />
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={styles.messageLink}>
+          <Text style={styles.link}>Voltar</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -393,7 +408,10 @@ export default function ReservationScreen() {
       <ErrorModal
         buttonTitle={modalText?.button}
         message={modalText?.message ?? ''}
-        onClose={() => setModal(null)}
+        onClose={() => {
+          setModal(null);
+          if (modal === 'profile-incomplete') router.push('/perfil/editar');
+        }}
         title={modalText?.title ?? ''}
         visible={modal !== null}
       />

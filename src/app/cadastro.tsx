@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -127,7 +129,10 @@ export default function RegisterScreen() {
 
   return (
     <View style={styles.screen}>
+      {/* O teclado empurra o formulário para cima: o campo de confirmar senha não fica escondido */}
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.keyboard}>
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -302,6 +307,7 @@ export default function RegisterScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      </KeyboardAvoidingView>
 
       <ErrorModal
         message={serverError ? serverError.message : ''}
@@ -316,6 +322,9 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   screen: {
     backgroundColor: theme.colors.background,
+    flex: 1,
+  },
+  keyboard: {
     flex: 1,
   },
   content: {

@@ -13,6 +13,11 @@ type HostRequestCardProps = {
   request: HostPendingReservation;
 };
 
+const STATUS_LABELS: Record<HostPendingReservation['status'], string> = {
+  requested: 'PENDENTE',
+  awaiting_payment: 'AGUARDANDO PAGAMENTO',
+  accepted: 'CONFIRMADA',
+};
 const SPECIES: Record<string, string> = { cat: 'Gato', dog: 'Cachorro' };
 const SIZES: Record<string, string> = { small: 'Pequeno', medium: 'Médio', large: 'Grande' };
 
@@ -30,7 +35,7 @@ function petSubtitle(request: HostPendingReservation): string {
   return details.filter(Boolean).join(' · ');
 }
 
-// Card de solicitação pendente, adaptado do card de reserva do Tutor para o Host.
+// Card de reserva do Host (pendente, aguardando pagamento ou confirmada), adaptado do card de reserva do Tutor.
 export function HostRequestCard({ onChat, onPress, request }: HostRequestCardProps) {
   const content = (
     <>
@@ -39,7 +44,7 @@ export function HostRequestCard({ onChat, onPress, request }: HostRequestCardPro
           <Icon color={theme.colors.button} name="calendar_month" size={theme.icon.medium} />
         </View>
         <View style={styles.titleArea}>
-          <Text style={styles.status}>PENDENTE</Text>
+          <Text style={styles.status}>{STATUS_LABELS[request.status]}</Text>
           <Text style={styles.createdAt}>{createdAtLabel(request.createdAt)}</Text>
         </View>
       </View>

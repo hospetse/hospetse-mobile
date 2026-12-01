@@ -24,6 +24,9 @@ export function hostReservationsErrorMessage(error: unknown): string {
 
 export default function HostReservationsScreen() {
   const [requests, setRequests] = useState<HostPendingReservation[] | null>(null);
+  // Aceitas pelo Host esperando o pagamento do Tutor, e confirmadas (pagas) esperando o check-in
+  const [awaitingPayment, setAwaitingPayment] = useState<HostPendingReservation[]>([]);
+  const [confirmed, setConfirmed] = useState<HostPendingReservation[]>([]);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -37,10 +40,15 @@ export default function HostReservationsScreen() {
         setRequests(null);
       }
       setError('');
-      listPendingHostReservations()
-        .then((page) => {
-          setRequests(page.items);
-          setTotal(page.total);
+      // As seções extras não derrubam as pendentes: back-end sem awaiting_payment responde 400 e a seção só não aparece
+      const extra = (status: 'awaiting_payment' | 'accepted') =>
+        listPendingHostReservations(1, 50, status).catch(() => ({ items: [] as HostPendingReservation[] }));
+      Promise.all([listPendingHostReservations(), extra('awaiting_payment'), extra('accepted')])
+        .then(([pending, waiting, paid]) => {
+          setRequests(pending.items);
+          setTotal(pending.total);
+          setAwaitingPayment(waiting.items);
+          setConfirmed(paid.items);
         })
         .catch((requestError) => setError(hostReservationsErrorMessage(requestError)))
         .finally(() => setRefreshing(false));
@@ -51,6 +59,10 @@ export default function HostReservationsScreen() {
   useEffect(() => {
     loadRequests();
   }, [loadRequests]);
+
+  function openChat(contractId: string) {
+    router.push({ pathname: '/chat/[id]', params: { id: 'host-current', contractId, role: 'host' } });
+  }
 
   function handleChangeTab(key: 'home' | 'buscar' | 'reservas' | 'perfil') {
     if (key === 'home') {
@@ -99,18 +111,38 @@ export default function HostReservationsScreen() {
             {requests.map((request) => (
               <HostRequestCard
                 key={request.id}
-                onChat={() =>
-                  router.push({
-                    pathname: '/chat/[id]',
-                    params: { id: 'host-current', contractId: request.id, role: 'host' },
-                  })
-                }
+                onChat={() => openChat(request.id)}
                 onPress={() => router.push({ pathname: '/reserva-host/[id]', params: { id: request.id } })}
                 request={request}
               />
             ))}
           </View>
         )}
+
+        {!error && awaitingPayment.length > 0 ? (
+          <>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Aguardando pagamento</Text>
+            <Text style={styles.subtitle}>Você aceitou; falta o Tutor pagar para confirmar.</Text>
+            <View style={styles.list}>
+              {awaitingPayment.map((request) => (
+                <HostRequestCard key={request.id} onChat={() => openChat(request.id)} request={request} />
+              ))}
+            </View>
+          </>
+        ) : null}
+
+        {!error && confirmed.length > 0 ? (
+          <>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Confirmadas</Text>
+            <Text style={styles.subtitle}>Pagas e aguardando o check-in.</Text>
+            <OutlineButton icon="pets" onPress={() => router.push('/hospedagem-ativa')} title="Ver hospedagens ativas" />
+            <View style={styles.list}>
+              {confirmed.map((request) => (
+                <HostRequestCard key={request.id} onChat={() => openChat(request.id)} request={request} />
+              ))}
+            </View>
+          </>
+        ) : null}
       </ScrollView>
       <View style={styles.tabBarWrapper}>
         <BottomTabBar activeTab="reservas" onChangeTab={handleChangeTab} />
@@ -133,6 +165,12 @@ const styles = StyleSheet.create({
     color: theme.colors.title,
     fontFamily: theme.fonts.bold,
     fontSize: theme.typography.title,
+  },
+  sectionTitle: {
+    color: theme.colors.title,
+    fontFamily: theme.fonts.bold,
+    fontSize: theme.typography.sectionTitle,
+    marginTop: theme.spacing.large,
   },
   subtitle: {
     color: theme.colors.subtitle,

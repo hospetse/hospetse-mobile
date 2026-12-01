@@ -66,7 +66,7 @@ function loginServerError(status: number | null): ServerError {
 }
 
 export default function LoginScreen() {
-  const { saveCurrentUser, clearCurrentUser } = useSession();
+  const { saveCurrentUser, clearCurrentUser, logout } = useSession();
   // Vem do cadastro quando o e-mail já tem conta (409)
   const { aviso } = useLocalSearchParams<{ aviso?: string }>();
   useEffect(() => {
@@ -193,6 +193,14 @@ export default function LoginScreen() {
     }
   }
 
+  // Saída do aviso de perfil: sem ela, "Tentar novamente" era a única opção e,
+  // se o /me continuasse falhando, o aviso voltava sem parar. Apaga o acesso salvo
+  // para o próximo login começar do zero
+  async function handleCancelProfile() {
+    setServerError(null);
+    await logout();
+  }
+
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -296,6 +304,8 @@ export default function LoginScreen() {
         buttonTitle={serverError ? serverError.buttonTitle : 'Voltar'}
         message={serverError ? serverError.message : ''}
         onClose={handleCloseServerError}
+        onSecondary={serverError?.retryProfile ? handleCancelProfile : undefined}
+        secondaryButtonTitle={serverError?.retryProfile ? 'Voltar ao login' : undefined}
         title={serverError ? serverError.title : ''}
         visible={serverError !== null}
       />

@@ -8,8 +8,7 @@ import { NotificationCard } from '../components/NotificationCard';
 import { Skeleton } from '../components/Skeleton';
 import { theme } from '../constants/theme';
 import { listMyNotifications, UserNotification } from '../services/notifications';
-import { listMyReservations } from '../services/tutorReservations';
-import type { ConversationRole } from '../services/tutorConversations';
+import type { ConversationRole } from '../services/conversations';
 
 export default function NotificationsScreen() {
   const { role } = useLocalSearchParams<{ role?: ConversationRole }>();
@@ -42,7 +41,7 @@ export default function NotificationsScreen() {
     };
   }, [attempt]);
 
-  async function openNotification(notification: UserNotification) {
+  function openNotification(notification: UserNotification) {
     const reference = notification.reference;
     if (!reference) {
       return;
@@ -53,28 +52,11 @@ export default function NotificationsScreen() {
       return;
     }
     if (reference.type === 'conversation') {
-      if (currentRole === 'host') {
-        router.push({
-          pathname: '/chat/[id]',
-          params: { id: 'host-current', conversationId: reference.id, role: 'host' },
-        });
-        return;
-      }
-      try {
-        const page = await listMyReservations();
-        const reservation = page.items.find((item) => item.id === reference.id);
-        if (!reservation) {
-          router.push('/minhas-contratacoes');
-          return;
-        }
-        router.push({
-          pathname: '/chat/[id]',
-          params: { id: reservation.hostId, conversationId: reference.id, role: 'tutor' },
-        });
-      } catch {
-        setErrorMessage('Não foi possível abrir a conversa. Tente novamente.');
-        setError(true);
-      }
+      // A notificação traz o id da conversa: o chat abre direto por ele, para o Tutor e para o Host (#629)
+      router.push({
+        pathname: '/chat/[id]',
+        params: { id: 'conversation', conversationId: reference.id, role: currentRole },
+      });
       return;
     }
     router.push(currentRole === 'host' ? '/anfitriao' : '/perfil');

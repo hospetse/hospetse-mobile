@@ -257,8 +257,7 @@ export default function ReservationScreen() {
           hostPicture={host.pictureUrl}
           nights={start && end ? countNights(start, end) : 0}
           onGoHome={() => router.dismissTo('/home')}
-          // A tela de Reservas do Tutor ainda não existe
-          onSeeReservations={() => {}}
+          onSeeReservations={() => router.replace('/minhas-contratacoes')}
           petName={petName}
           total={formatCurrency(reservation.totalValue)}
         />

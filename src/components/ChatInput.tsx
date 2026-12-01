@@ -10,15 +10,12 @@ type ChatInputProps = {
   value: string;
 };
 
-// Campo de mensagem do chat. Anexo e microfone ainda não têm ação
+// Campo de mensagem do chat: só texto, que é o que a conversa aceita (#551)
 export function ChatInput({ disabled = false, onChangeText, onSend, value }: ChatInputProps) {
   const canSend = !disabled && value.trim().length > 0;
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity accessibilityLabel="Anexar arquivo" accessibilityRole="button" style={styles.iconButton}>
-        <Icon color={theme.colors.placeholder} name="attach_file" size={theme.icon.medium} />
-      </TouchableOpacity>
       <TextInput
         accessibilityLabel="Mensagem"
         multiline
@@ -29,9 +26,6 @@ export function ChatInput({ disabled = false, onChangeText, onSend, value }: Cha
         style={styles.input}
         value={value}
       />
-      <TouchableOpacity accessibilityLabel="Gravar áudio" accessibilityRole="button" style={styles.iconButton}>
-        <Icon color={theme.colors.placeholder} name="mic" size={theme.icon.medium} />
-      </TouchableOpacity>
       <TouchableOpacity
         accessibilityLabel="Enviar mensagem"
         accessibilityRole="button"
@@ -51,11 +45,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     flexDirection: 'row',
     gap: theme.spacing.small,
-  },
-  iconButton: {
-    alignItems: 'center',
-    height: theme.spacing.chatInput,
-    justifyContent: 'center',
   },
   input: {
     backgroundColor: theme.colors.input,

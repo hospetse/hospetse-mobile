@@ -30,6 +30,9 @@ export function hostReservationsErrorMessage(error: unknown): string {
 export default function HostReservationsScreen() {
   const [provider, setProvider] = useState<ProviderType | null>(null);
   const [requests, setRequests] = useState<(HostPendingReservation | CareReservation)[] | null>(null);
+  // Só do hotel: aceitas pelo Host esperando o pagamento do Tutor, e confirmadas (pagas) esperando o check-in
+  const [awaitingPayment, setAwaitingPayment] = useState<HostPendingReservation[]>([]);
+  const [confirmed, setConfirmed] = useState<HostPendingReservation[]>([]);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -49,9 +52,22 @@ export default function HostReservationsScreen() {
           setError('Esta área está disponível apenas para prestadores de serviço aprovados.');
           return;
         }
-        const page = await (currentProvider === 'hotel' ? listPendingHostReservations() : listPendingCareReservations());
-        setRequests(page.items);
-        setTotal(page.total);
+        if (currentProvider === 'hotel') {
+          // As seções extras não derrubam as pendentes: back-end sem awaiting_payment responde 400 e a seção só não aparece
+          const extra = (status: 'awaiting_payment' | 'accepted') =>
+            listPendingHostReservations(1, 50, status).catch(() => ({ items: [] as HostPendingReservation[] }));
+          const [page, waiting, paid] = await Promise.all([listPendingHostReservations(), extra('awaiting_payment'), extra('accepted')]);
+          setRequests(page.items);
+          setTotal(page.total);
+          setAwaitingPayment(waiting.items);
+          setConfirmed(paid.items);
+        } else {
+          const page = await listPendingCareReservations();
+          setRequests(page.items);
+          setTotal(page.total);
+          setAwaitingPayment([]);
+          setConfirmed([]);
+        }
       } catch (requestError) {
         setError(hostReservationsErrorMessage(requestError));
       } finally {
@@ -64,6 +80,10 @@ export default function HostReservationsScreen() {
   useEffect(() => {
     void loadRequests();
   }, [loadRequests]);
+
+  function openChat(contractId: string) {
+    router.push({ pathname: '/chat/[id]', params: { id: 'host-current', contractId, role: 'host' } });
+  }
 
   function handleChangeTab(key: 'home' | 'buscar' | 'reservas' | 'perfil') {
     if (key === 'home') {
@@ -127,18 +147,38 @@ export default function HostReservationsScreen() {
             ) : (
               <HostRequestCard
                 key={request.id}
-                onChat={() =>
-                  router.push({
-                    pathname: '/chat/[id]',
-                    params: { id: 'host-current', conversationId: request.id, role: 'host' },
-                  })
-                }
+                onChat={() => openChat(request.id)}
                 onPress={() => router.push({ pathname: '/reserva-host/[id]', params: { id: request.id } })}
                 request={request}
               />
             ))}
           </View>
         )}
+
+        {!error && awaitingPayment.length > 0 ? (
+          <>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Aguardando pagamento</Text>
+            <Text style={styles.subtitle}>Você aceitou; falta o Tutor pagar para confirmar.</Text>
+            <View style={styles.list}>
+              {awaitingPayment.map((request) => (
+                <HostRequestCard key={request.id} onChat={() => openChat(request.id)} request={request} />
+              ))}
+            </View>
+          </>
+        ) : null}
+
+        {!error && confirmed.length > 0 ? (
+          <>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Confirmadas</Text>
+            <Text style={styles.subtitle}>Pagas e aguardando o check-in.</Text>
+            <OutlineButton icon="pets" onPress={() => router.push('/hospedagem-ativa')} title="Ver hospedagens ativas" />
+            <View style={styles.list}>
+              {confirmed.map((request) => (
+                <HostRequestCard key={request.id} onChat={() => openChat(request.id)} request={request} />
+              ))}
+            </View>
+          </>
+        ) : null}
       </ScrollView>
       <View style={styles.tabBarWrapper}>
         <BottomTabBar activeTab="reservas" onChangeTab={handleChangeTab} />

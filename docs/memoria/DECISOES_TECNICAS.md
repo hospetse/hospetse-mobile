@@ -430,3 +430,13 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Formulário:** o endereço virou campos (CEP, rua, número, complemento, bairro, cidade e UF), com a cidade preenchida pela do prestador. A visita tem duração de 1, 2 ou 3 horas, que vira o `endTime`. O medicamento tem nome, horários, duração e forma de dar, e só aparece quando o prestador administra medicação (`care.administersMedication`).
 - **Erros:** `PERIOD_UNAVAILABLE`, `PET_ALREADY_BOOKED`, `IDEMPOTENCY_KEY_REUSED`, `PROFILE_INCOMPLETE` e os campos do `VALIDATION_ERROR` (incluindo `address.*`, `endTime` e `medications.*`) aparecem na tela.
 - **Limite:** Minhas contratações já lê `GET /api/v1/me/contracts` (DT-47), que traz a solicitação criada. O CEP não preenche a rua sozinho. Não testado contra a API real.
+
+### DT-53: Conversa da contratação pela API e pelo WebSocket
+- **Data:** 2026-12-01 · **Task:** Bug #629 · **Status:** Aceita
+- **Decisão:** com `contractId` (Minhas contratações, Solicitações, "Tire suas dúvidas") ou `conversationId` (notificação), `/chat/[id]` abre a conversa real: `POST /api/v1/contracts/{id}/conversation`, histórico em `GET /api/v1/conversations/{id}/messages` (50 últimas) e mensagens novas pelo WebSocket `/ws` (`services/chatSocket.ts`). Substitui as DT-37 e DT-38.
+- **WebSocket:** token no header do handshake, nunca na URL. `send` leva `clientId`; o balão fica "Enviando…" até a confirmação e a mesma mensagem não aparece duas vezes (`message.id`). Queda: reconecta com espera crescente (1 s a 30 s), faz `join` de novo, busca o histórico e reenvia as pendentes com o mesmo `clientId`. Fechamento 4001 (token vencido) ou primeira recusa do handshake renovam pelo refresh; refresh recusado leva ao login.
+- **Papel:** o lado de cada mensagem vem do `role` que o back-end devolve (conversa, histórico e `joined`), não do parâmetro da rota. Sem o campo (back-end antigo), vale o `role` da rota.
+- **"Tire suas dúvidas":** só aparece no detalhe do Host quando o Tutor tem contratação não cancelada com ele, e abre a conversa dela. O back-end não tem conversa sem contratação; liberar contato antes da reserva contraria a decisão de 25/10/2026 e depende da PO.
+- **Sem conversa de exemplo:** saíram o `SAMPLE_CHAT`, a faixa "Interesse em reservar" (`BookingInterest`) e o assistente; `/chat/[id]` sem contratação mostra "Conversa não encontrada".
+- **Reservas do Host:** a tela `/reservas` mostra as pendentes e, abaixo, "Aguardando pagamento" (`status=awaiting_payment`, aceitas sem pagamento) e "Confirmadas" (`status=accepted`), todas com "Falar com o Tutor". As seções extras falham sem derrubar as pendentes.
+- **Limite:** campo de mensagem só com texto (sem anexo e áudio). Salas em memória no back-end: uma instância (#576).

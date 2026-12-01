@@ -39,6 +39,21 @@ const HOST: HostDetails = {
   reputation: { rating: 4.8, reviewCount: 1092 },
 };
 
+// GET /api/v1/me/contracts do Tutor; o resto é o GET do Host
+function respond(contracts: object[]) {
+  mockedGet.mockImplementation((url: string) =>
+    Promise.resolve({ data: url === '/api/v1/me/contracts' ? { items: contracts, page: 1, pageSize: 50, total: contracts.length } : HOST }),
+  );
+}
+
+function contract(status = 'accepted') {
+  return {
+    id: 'contract-1', type: 'hospedagem', status, statusLabel: 'Confirmada',
+    provider: { id: HOST_ID, name: 'Hotelzinho da Ana', city: 'Maringá', pictureUrl: null },
+    pet: { id: 'pet-1', name: 'Thor' }, startDate: '2026-12-10', endDate: '2026-12-12', totalValue: 240,
+  };
+}
+
 async function renderScreen(params: Record<string, string>) {
   mockedParams.mockReturnValue(params);
   await render(<HostDetailsScreen />);
@@ -48,7 +63,7 @@ async function renderScreen(params: Record<string, string>) {
 describe('Tela de detalhe do Host', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockedGet.mockResolvedValue({ data: HOST });
+    respond([]);
   });
 
   test('busca o Host no back-end pelo id da rota', async () => {
@@ -91,8 +106,30 @@ describe('Tela de detalhe do Host', () => {
     await renderScreen({ id: HOST_ID });
 
     expect(await screen.findByRole('button', { name: 'Solicitar reserva' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Tire suas dúvidas' })).toBeOnTheScreen();
     expect(screen.queryByText(/@|telefone|whatsapp/i)).not.toBeOnTheScreen();
+  });
+
+  test('sem contratação com o Host, não mostra "Tire suas dúvidas"', async () => {
+    await renderScreen({ id: HOST_ID });
+
+    expect(await screen.findByRole('button', { name: 'Solicitar reserva' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Tire suas dúvidas' })).toBeNull();
+  });
+
+  test('com contratação, "Tire suas dúvidas" abre a conversa dela', async () => {
+    respond([contract()]);
+    const user = await renderScreen({ id: HOST_ID });
+
+    await user.press(await screen.findByRole('button', { name: 'Tire suas dúvidas' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/chat/[id]', params: { id: HOST_ID, contractId: 'contract-1' } });
+  });
+
+  test('contratação cancelada não abre conversa pelo detalhe', async () => {
+    respond([contract('cancelled')]);
+    await renderScreen({ id: HOST_ID });
+
+    expect(await screen.findByRole('button', { name: 'Solicitar reserva' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Tire suas dúvidas' })).toBeNull();
   });
 
   test('"Ler mais" da rotina abre o modal com as etapas e a garantia', async () => {
@@ -122,17 +159,6 @@ describe('Tela de detalhe do Host', () => {
     await user.press(readMore);
     await user.press(screen.getByLabelText('Fechar rotina'));
     expect(screen.queryByRole('header', { name: 'Rotina' })).not.toBeOnTheScreen();
-  });
-
-  test('"Tire suas dúvidas" abre o chat do Host com o contexto da busca', async () => {
-    const user = await renderScreen({ id: HOST_ID, checkIn: '2026-12-18', checkOut: '2026-12-21', petId: 'pet-1' });
-
-    await user.press(await screen.findByRole('button', { name: 'Tire suas dúvidas' }));
-
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: '/chat/[id]',
-      params: { id: HOST_ID, checkIn: '2026-12-18', checkOut: '2026-12-21', petId: 'pet-1' },
-    });
   });
 
   test('"Solicitar reserva" abre a confirmação com o contexto da busca', async () => {

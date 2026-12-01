@@ -28,6 +28,7 @@ import {
   lowestPrice,
 } from '../../services/hosts';
 import { USE_SAMPLE_PENALTIES } from '../../services/penalties';
+import { listMyReservations } from '../../services/tutorReservations';
 import { formatDate, fromIsoDate } from '../../utils/calendar';
 
 // Quantas fotos da galeria aparecem; a última mostra "+N" quando há mais
@@ -55,6 +56,8 @@ export default function HostDetailsScreen() {
   const [showFullDescription, setShowFullDescription] = useState(false);
   const [showRoutine, setShowRoutine] = useState(false);
   const [showReport, setShowReport] = useState(false);
+  // Contratação do Tutor com este Host: só com ela existe conversa no back-end (#629)
+  const [contractId, setContractId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -70,6 +73,13 @@ export default function HostDetailsScreen() {
           setState(error instanceof HostNotFoundError ? 'not-found' : 'error');
         }
       });
+    // A lista vem da mais recente para a mais antiga; sem contratação (ou sem perfil de Tutor), não há conversa
+    listMyReservations()
+      .then((result) => {
+        const contract = result.items.find((item) => item.hostId === id && item.status !== 'cancelled');
+        if (active) setContractId(contract?.id ?? null);
+      })
+      .catch(() => undefined);
     // Se a tela fechar antes da resposta, não atualiza o estado
     return () => {
       active = false;
@@ -158,7 +168,7 @@ export default function HostDetailsScreen() {
   };
 
   function openChat() {
-    router.push({ pathname: '/chat/[id]', params: searchContext });
+    if (contractId) router.push({ pathname: '/chat/[id]', params: { id: host.id, contractId } });
   }
 
   function openReservation() {
@@ -342,12 +352,14 @@ export default function HostDetailsScreen() {
 
       {backButton}
 
-      {/* Rodapé fixo: "Tire suas dúvidas" abre o chat (#520) e "Solicitar reserva" abre a
-          confirmação da reserva (#495), os dois com o contexto da busca */}
+      {/* Rodapé fixo: "Tire suas dúvidas" abre a conversa da contratação com este Host (#629) e só aparece
+          quando ela existe; "Solicitar reserva" abre a confirmação da reserva (#495) com o contexto da busca */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + theme.spacing.medium }]}>
-        <View style={styles.footerButton}>
-          <OutlineButton icon="chat" onPress={openChat} title="Tire suas dúvidas" />
-        </View>
+        {contractId ? (
+          <View style={styles.footerButton}>
+            <OutlineButton icon="chat" onPress={openChat} title="Tire suas dúvidas" />
+          </View>
+        ) : null}
         <View style={styles.footerButton}>
           <Button onPress={openReservation} title={isVisitOrWalk ? (requestedService === 'Pet Walker' ? 'Solicitar passeio' : 'Solicitar visita') : 'Solicitar reserva'} />
         </View>

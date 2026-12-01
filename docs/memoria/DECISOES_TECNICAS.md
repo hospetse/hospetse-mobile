@@ -390,3 +390,10 @@ Status possíveis: **Aceita**, **Provisória** (vale até uma condição conheci
 - **Data:** 2026-11-30 · **Branch:** `bugfix/painel-de-anfitriao`
 - **Decisão:** o painel só abre com `validationStatus: approved` confirmado em `GET /api/v1/me/host`. O Perfil usa o mesmo contrato para convidar, retomar o rascunho ou acompanhar a análise. O saldo vem do campo `available` de `GET /api/v1/me/provider/balance`.
 - **Limite:** aprovação do cadastro e visibilidade nas buscas têm critérios distintos no backend. O painel apresenta apenas a aprovação e o saldo retornados pelas rotas atuais.
+
+### DT-45: Rotina diária do Host com passeio e banho por interruptor
+- **Data:** 2026-11-30 · **Task:** #540 · **Status:** Provisória
+- **Decisão:** a rotina fica em `/rotina/[id]`, aberta pelo botão "Registrar rotina" do card em `/hospedagem-ativa`. Usa `POST` e `GET /api/v1/reservations/{id}/activities` (#539). O back-end trata passeio e banho como opcionais, porque o serviço não diz o que inclui; no app eles só aparecem quando o Host responde Sim em "Teve passeio?" ou "Teve banho?". A medicação só aparece quando a hospedagem tem `medications`. A hora da medicação é HH:MM de hoje, no fuso do aparelho, escolhida no seletor de hora do sistema (`TimeField`, com `@react-native-community/datetimepicker` 9.2.1, incluso no Expo Go); na web vira texto HH:MM.
+- **Registros de hoje:** o GET devolve a hospedagem inteira; o app filtra pelo dia local de `registeredAt` e agrupa as partes salvas juntas; cada registro fica fechado mostrando a hora e abre ao tocar.
+- **Substitui:** a rotina simples que entrou com a #537 (`src/utils/hostRoutine.ts` e `registerHostRoutine`). O check-in da #537 continua; só a tela da rotina, o serviço e os testes passam a ser os da #540.
+- **Limite:** textos provisórios até o design. A simulação reaproveita `EXPO_PUBLIC_USE_SAMPLE_STAYS`.

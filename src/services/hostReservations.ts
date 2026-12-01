@@ -161,42 +161,6 @@ export async function checkOutHostStay(id: string): Promise<HostCheckOut> {
   return data;
 }
 
-// Rotina diária do dia (#539). Passeio e banho são opcionais; a medicação só vai quando há medicamentos.
-export type HostRoutineInput = {
-  activities: string;
-  feeding: string;
-  behavior: string;
-  walk?: string;
-  bath?: string;
-  medication?: { description: string; administeredAt: string };
-};
-
-// Registra a rotina da hospedagem em andamento. O back-end aceita só com a hospedagem checked_in.
-export async function registerHostRoutine(id: string, input: HostRoutineInput): Promise<void> {
-  if (USE_SAMPLE_STAYS) {
-    return;
-  }
-  await backendApi.post(`/api/v1/reservations/${encodeURIComponent(id)}/activities`, input);
-}
-
-// [provisório] Textos aguardam o design. Os códigos vêm do README do back-end (#539).
-export function hostRoutineErrorMessage(error: unknown): string {
-  if (!axios.isAxiosError(error) || !error.response) {
-    return 'Não foi possível conectar. Verifique sua internet e tente de novo.';
-  }
-  const code = (error.response.data as { code?: string } | undefined)?.code;
-  switch (code) {
-    case 'VALIDATION_ERROR':
-      return 'Algum dado da rotina não foi aceito. Confira os campos e tente de novo.';
-    case 'RESERVATION_NOT_IN_PROGRESS':
-      return 'A rotina só pode ser registrada durante a hospedagem em andamento.';
-    case 'NOT_FOUND':
-      return 'Não encontramos esta hospedagem. Atualize a lista e tente de novo.';
-    default:
-      return 'Não foi possível salvar a rotina agora. Tente de novo em instantes.';
-  }
-}
-
 // [provisório] Textos aguardam o design. Os códigos vêm do README do back-end (#536).
 export function hostCheckInErrorMessage(error: unknown): string {
   if (!axios.isAxiosError(error) || !error.response) {

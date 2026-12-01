@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  FlatList,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,83 +12,104 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BottomTabBar, TabKey } from '../components/BottomTabBar';
+import { Button } from '../components/Button';
 import { FilterChip } from '../components/FilterChip';
 import { PenaltyNoticeModal } from '../components/PenaltyNoticeModal';
 import { PetCard } from '../components/PetCard';
 import { SearchBar } from '../components/SearchBar';
 import { SearchFilters, SearchModal } from '../components/SearchModal';
+import { Skeleton } from '../components/Skeleton';
 import { UserHeader } from '../components/UserHeader';
 import { SAMPLE_USER } from '../constants/sampleData';
 import { theme } from '../constants/theme';
 import { usePets } from '../context/PetsContext';
 import { useSession } from '../context/SessionContext';
+import { getErrorStatus, isRequestError } from '../services/auth';
+import { CareProviderType, searchCareProviders } from '../services/careProviders';
+import { getProviderPicture, HostSearch, searchHosts } from '../services/hosts';
+import {
+  careProviderToOffer,
+  HomeOffer,
+  hostToOffer,
+  offersWithoutImage,
+  withPictures,
+} from '../utils/homeOffers';
+import { HOME_LIST_SIZE, popularHosts } from '../utils/popularHosts';
 import { toSearchParams } from '../utils/searchParams';
 import { reservationsTabPath } from '../utils/reservationsTab';
 
-type Hotel = {
-  id: string;
-  imageUri: string;
-  location: string;
-  name: string;
-  price: string;
-  rating: string;
+// PROVISÓRIO: a busca de cuidadores exige cidade e o app ainda não sabe a do Tutor.
+// Os Pet Sitters e Pet Walkers de teste foram cadastrados em São Paulo
+const CARE_CITY = 'São Paulo';
+
+// Cada filtro tem o título da seção, o texto da lista vazia e, nos cuidadores, o tipo da busca.
+// Sem a localização do Tutor, a lista de hotéis não é "próxima": são as ofertas disponíveis
+type HomeFilter = {
+  label: string;
+  title: string;
+  emptyTitle: string;
+  careType: CareProviderType | null;
 };
 
-// Cada filtro tem o seu titulo para a secao de "proximos de voce"
-const FILTERS = [
-  { label: 'Pet-Hotel', title: 'Pet-Hotéis próximos de você' },
-  { label: 'Pet-Sitter', title: 'Pet-Sitters próximos de você' },
-  { label: 'Pet-Walker', title: 'Pet-Walkers próximos de você' },
-];
-
-const HOTEL_IMAGE =
-  'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=600';
-
-const NEARBY_HOTELS: Hotel[] = [
+const FILTERS: HomeFilter[] = [
   {
-    id: 'nearby-1',
-    name: 'Recanto Pata Mansa',
-    location: 'Maringá, Paraná',
-    price: 'R$250',
-    rating: '4.8',
-    imageUri: HOTEL_IMAGE,
+    label: 'Pet-Hotel',
+    title: 'Pet-Hotéis disponíveis',
+    emptyTitle: 'Nenhuma hospedagem disponível',
+    careType: null,
   },
   {
-    id: 'nearby-2',
-    name: 'Recanto Pata Mansa',
-    location: 'Maringá, Paraná',
-    price: 'R$250',
-    rating: '4.8',
-    imageUri: HOTEL_IMAGE,
+    label: 'Pet-Sitter',
+    title: `Pet-Sitters em ${CARE_CITY}`,
+    emptyTitle: `Nenhum Pet-Sitter em ${CARE_CITY}`,
+    careType: 'pet_sitter',
+  },
+  {
+    label: 'Pet-Walker',
+    title: `Pet-Walkers em ${CARE_CITY}`,
+    emptyTitle: `Nenhum Pet-Walker em ${CARE_CITY}`,
+    careType: 'pet_walker',
   },
 ];
 
-const POPULAR_HOTELS: Hotel[] = [
-  {
-    id: 'popular-1',
-    name: 'Recanto Pata Mansa',
-    location: 'Maringá, Paraná',
-    price: 'R$250',
-    rating: '4.8',
-    imageUri: HOTEL_IMAGE,
-  },
-  {
-    id: 'popular-2',
-    name: 'Recanto Pata Mansa',
-    location: 'Maringá, Paraná',
-    price: 'R$250',
-    rating: '4.8',
-    imageUri: HOTEL_IMAGE,
-  },
-  {
-    id: 'popular-3',
-    name: 'Recanto Pata Mansa',
-    location: 'Maringá, Paraná',
-    price: 'R$250',
-    rating: '4.8',
-    imageUri: HOTEL_IMAGE,
-  },
-];
+type HomeLists = {
+  offers: HomeOffer[];
+  // Só os hotéis têm nota; nos cuidadores esta lista fica vazia e a seção some
+  popular: HomeOffer[];
+};
+
+// Hotéis em /hosts/search; Pet Sitter e Pet Walker em /providers/search
+async function loadOffers(filter: HomeFilter): Promise<HomeLists> {
+  if (filter.careType) {
+    const found = await searchCareProviders({ providerType: filter.careType, city: CARE_CITY });
+    return { offers: found.items.slice(0, HOME_LIST_SIZE).map(careProviderToOffer), popular: [] };
+  }
+  const found = await searchHosts(ALL_HOSTS);
+  return {
+    offers: found.items.slice(0, HOME_LIST_SIZE).map(hostToOffer),
+    popular: popularHosts(found.items).map(hostToOffer),
+  };
+}
+
+// Busca sem filtro nenhum: a API devolve as ofertas, da menor diária para a maior
+const ALL_HOSTS: HostSearch = {
+  city: '',
+  checkIn: null,
+  checkOut: null,
+  petId: null,
+  services: [],
+  sizes: [],
+  maxPrice: null,
+  amenities: [],
+};
+
+// Mensagem para cada falha da busca da Home
+export function homeErrorMessage(error: unknown): string {
+  if (isRequestError(error) && getErrorStatus(error) === null) {
+    return 'Não foi possível conectar. Verifique sua internet e tente de novo.';
+  }
+  return 'Não foi possível carregar as opções. Tente de novo.';
+}
 
 export default function HomeScreen() {
   const { currentUser, logout } = useSession();
@@ -99,6 +121,76 @@ export default function HomeScreen() {
   const [activeFilter, setActiveFilter] = useState('Pet-Hotel');
   const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [searchOpen, setSearchOpen] = useState(false);
+  // null = ainda carregando
+  const [lists, setLists] = useState<HomeLists | null>(null);
+  const [listsError, setListsError] = useState('');
+  // Aumentar este número refaz a busca (botão "Tentar de novo")
+  const [attempt, setAttempt] = useState(0);
+
+  const filter = FILTERS.find((item) => item.label === activeFilter) ?? FILTERS[0];
+
+  // Carrega as ofertas reais ao abrir a Home, ao trocar de filtro e a cada "Tentar de novo".
+  // "active" descarta a resposta de um filtro que já foi trocado
+  useEffect(() => {
+    let active = true;
+    setLists(null);
+    setListsError('');
+    loadOffers(filter)
+      .then((found) => {
+        if (active) {
+          setLists(found);
+        }
+      })
+      .catch((searchError) => {
+        if (active) {
+          setListsError(homeErrorMessage(searchError));
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [filter, attempt]);
+
+  // Fotos que a busca não mandou, por id do prestador. Vêm do detalhe de cada um
+  const [pictures, setPictures] = useState<Record<string, string>>({});
+
+  // Depois de carregar as listas, busca a foto dos cards que vieram sem.
+  // Uma falha aqui não atrapalha a Home: o card só continua com o fundo neutro
+  useEffect(() => {
+    if (!lists) {
+      return;
+    }
+    let active = true;
+    const missing = offersWithoutImage([...lists.offers, ...lists.popular]).filter(
+      (offer) => !pictures[offer.providerId],
+    );
+    Promise.allSettled(
+      missing.map(async (offer) => ({
+        id: offer.providerId,
+        picture: await getProviderPicture(offer.providerId, offer.kind),
+      })),
+    ).then((results) => {
+      if (!active) {
+        return;
+      }
+      const found: Record<string, string> = {};
+      for (const result of results) {
+        if (result.status === 'fulfilled' && result.value.picture) {
+          found[result.value.id] = result.value.picture;
+        }
+      }
+      if (Object.keys(found).length > 0) {
+        setPictures((current) => ({ ...current, ...found }));
+      }
+    });
+    return () => {
+      active = false;
+    };
+    // pictures fica de fora de propósito: ele só cresce e não deve refazer a busca
+  }, [lists]);
+
+  const offers = lists ? withPictures(lists.offers, pictures) : [];
+  const popular = lists ? withPictures(lists.popular, pictures) : [];
 
   // "Buscar" leva aos resultados com os filtros escolhidos no modal
   function handleSearch(filters: SearchFilters) {
@@ -133,8 +225,14 @@ export default function HomeScreen() {
   const nearbyCardWidth = width * 0.68;
   const popularCardWidth = width * 0.36;
 
-  const nearbyTitle = FILTERS.find((filter) => filter.label === activeFilter)?.title;
   const petSummaries = pets.map((pet) => ({ id: pet.id, imageUri: null, name: pet.name }));
+
+  // Abre o detalhe quando o app tem tela para aquele tipo de oferta
+  function openOffer(offer: HomeOffer) {
+    if (offer.detailPath) {
+      router.push(offer.detailPath);
+    }
+  }
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -182,54 +280,85 @@ export default function HomeScreen() {
           ))}
         </View>
 
-        <Text style={styles.sectionTitle}>{nearbyTitle}</Text>
-        <ScrollView
-          contentContainerStyle={styles.rowContent}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.row}
-        >
-          {NEARBY_HOTELS.map((hotel) => (
-            <PetCard
-              key={hotel.id}
-              imageUri={hotel.imageUri}
-              location={hotel.location}
-              name={hotel.name}
-              onPress={() => router.push(`/host/${hotel.id}`)}
-              price={hotel.price}
-              rating={hotel.rating}
-              size="large"
-              width={nearbyCardWidth}
-            />
-          ))}
-        </ScrollView>
+        <Text style={styles.sectionTitle}>{filter.title}</Text>
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionHeaderTitle}>Mais populares</Text>
-          <TouchableOpacity>
-            <Text style={styles.seeMore}>ver mais</Text>
-          </TouchableOpacity>
-        </View>
-        <ScrollView
-          contentContainerStyle={styles.rowContent}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.row}
-        >
-          {POPULAR_HOTELS.map((hotel) => (
-            <PetCard
-              key={hotel.id}
-              imageUri={hotel.imageUri}
-              location={hotel.location}
-              name={hotel.name}
-              onPress={() => router.push(`/host/${hotel.id}`)}
-              price={hotel.price}
-              rating={hotel.rating}
-              size="small"
-              width={popularCardWidth}
+        {listsError ? (
+          <View style={styles.status}>
+            <Text accessibilityRole="header" style={styles.statusTitle}>
+              Algo deu errado
+            </Text>
+            <Text style={styles.statusText}>{listsError}</Text>
+            <Button onPress={() => setAttempt(attempt + 1)} title="Tentar de novo" />
+          </View>
+        ) : lists === null ? (
+          <View accessibilityLabel="Carregando opções" style={styles.skeletonRow}>
+            <Skeleton height={nearbyCardWidth * 0.9} radius={theme.radius.card} width={nearbyCardWidth} />
+            <Skeleton height={nearbyCardWidth * 0.9} radius={theme.radius.card} width={nearbyCardWidth} />
+          </View>
+        ) : lists.offers.length === 0 ? (
+          <View style={styles.status}>
+            <Text accessibilityRole="header" style={styles.statusTitle}>
+              {filter.emptyTitle}
+            </Text>
+            <Text style={styles.statusText}>Volte mais tarde para ver novas opções.</Text>
+          </View>
+        ) : (
+          <>
+            <FlatList
+              contentContainerStyle={styles.rowContent}
+              data={offers}
+              horizontal
+              keyExtractor={(offer) => offer.key}
+              renderItem={({ item }) => (
+                <PetCard
+                  imageUri={item.imageUri}
+                  location={item.location}
+                  name={item.name}
+                  onPress={item.detailPath ? () => openOffer(item) : undefined}
+                  price={item.price}
+                  priceUnit={item.priceUnit}
+                  rating={item.rating}
+                  size="large"
+                  width={nearbyCardWidth}
+                />
+              )}
+              showsHorizontalScrollIndicator={false}
+              style={styles.row}
             />
-          ))}
-        </ScrollView>
+
+            {lists.popular.length > 0 ? (
+              <>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionHeaderTitle}>Mais populares</Text>
+                  <TouchableOpacity>
+                    <Text style={styles.seeMore}>ver mais</Text>
+                  </TouchableOpacity>
+                </View>
+                <FlatList
+                  contentContainerStyle={styles.rowContent}
+                  data={popular}
+                  horizontal
+                  keyExtractor={(offer) => offer.key}
+                  renderItem={({ item }) => (
+                    <PetCard
+                      imageUri={item.imageUri}
+                      location={item.location}
+                      name={item.name}
+                      onPress={item.detailPath ? () => openOffer(item) : undefined}
+                      price={item.price}
+                      priceUnit={item.priceUnit}
+                      rating={item.rating}
+                      size="small"
+                      width={popularCardWidth}
+                    />
+                  )}
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.row}
+                />
+              </>
+            ) : null}
+          </>
+        )}
       </ScrollView>
 
       <View style={styles.tabBarWrapper}>
@@ -322,6 +451,32 @@ const styles = StyleSheet.create({
     paddingBottom: theme.spacing.section,
     paddingHorizontal: theme.spacing.page,
     paddingTop: theme.spacing.medium,
+  },
+  // Carregando: dois blocos no lugar dos cards, cortados na borda da tela
+  skeletonRow: {
+    flexDirection: 'row',
+    gap: theme.spacing.medium,
+    marginTop: theme.spacing.medium,
+    overflow: 'hidden',
+  },
+  // Erro ou lista vazia
+  status: {
+    alignItems: 'stretch',
+    marginTop: theme.spacing.page,
+  },
+  statusTitle: {
+    color: theme.colors.title,
+    fontFamily: theme.fonts.semiBold,
+    fontSize: theme.typography.filterTitle,
+    textAlign: 'center',
+  },
+  statusText: {
+    color: theme.colors.text,
+    fontFamily: theme.fonts.regular,
+    fontSize: theme.typography.body,
+    marginBottom: theme.spacing.medium,
+    marginTop: theme.spacing.small,
+    textAlign: 'center',
   },
   tabBarWrapper: {
     bottom: theme.spacing.large,

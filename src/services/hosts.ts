@@ -33,6 +33,31 @@ export type HostDetails = {
     rating: number | null;
     reviewCount: number;
   };
+  // Só Pet Sitter e Pet Walker: dados que o detalhe de cuidadores manda e o de hotel não
+  care?: CareDetails;
+};
+
+// Parte do GET /api/v1/providers/{id} (#583) que não existe no hotel
+export type CareDetails = {
+  // Lista vazia = atende a cidade toda
+  neighborhoods: string[];
+  administersMedication: boolean;
+  // Só Pet Walker; null quando o cuidador não informou
+  durationWalkMinutes: number | null;
+};
+
+// Resposta do GET /api/v1/providers/{id}
+type CareProviderDetails = {
+  id: string;
+  providerType: 'pet_sitter' | 'pet_walker';
+  name: string;
+  pictureUrl: string | null;
+  serviceCity: string;
+  serviceNeighborhoods: string[];
+  serviceId: string | null;
+  price: number | null;
+  administersMedication: boolean;
+  durationWalk: number | null;
 };
 
 export type AmenityIcon = 'park' | 'photo_camera' | 'air' | 'waves';
@@ -183,7 +208,61 @@ const SAMPLE_EXTRAS: HostExtras = {
   ],
 };
 
-// Detalhe do Host no back-end (#479). O 404 vira HostNotFoundError
+// Cuidador não tem comodidades, requisitos nem rotina de exemplo: as seções somem na tela
+const NO_EXTRAS: HostExtras = { amenities: [], requirements: [], routine: [], routineSteps: [] };
+
+function isNotFound(error: unknown): boolean {
+  return axios.isAxiosError(error) && error.response?.status === 404;
+}
+
+// Coloca o detalhe do cuidador no mesmo formato do Host, para as telas usarem um tipo só.
+// A API de cuidadores não manda galeria, descrição, espécies aceitas nem avaliações
+export function careToHostDetails(care: CareProviderDetails): HostDetails {
+  const serviceName = care.providerType === 'pet_walker' ? 'Passeio' : 'Visita';
+  return {
+    id: care.id,
+    providerType: care.providerType,
+    name: care.name,
+    description: null,
+    pictureUrl: care.pictureUrl,
+    location: { city: care.serviceCity, neighborhood: null },
+    photos: [],
+    accepts: { species: [], sizes: [], breeds: [] },
+    services:
+      care.serviceId && care.price !== null
+        ? [{ id: care.serviceId, name: serviceName, price: care.price }]
+        : [],
+    reputation: { rating: null, reviewCount: 0 },
+    care: {
+      neighborhoods: care.serviceNeighborhoods,
+      administersMedication: care.administersMedication,
+      durationWalkMinutes: care.durationWalk,
+    },
+  };
+}
+
+// Detalhe do cuidador (#583). O 404 vira HostNotFoundError
+async function getCarePage(id: string): Promise<HostPage> {
+  try {
+    const { data } = await backendApi.get<CareProviderDetails>(
+      `/api/v1/providers/${encodeURIComponent(id)}`,
+    );
+    if (!Array.isArray(data.serviceNeighborhoods) || typeof data.name !== 'string') {
+      throw new Error('Resposta de detalhe inválida');
+    }
+    return { host: careToHostDetails(data), extras: NO_EXTRAS };
+  } catch (error) {
+    if (isNotFound(error)) {
+      throw new HostNotFoundError();
+    }
+    throw error;
+  }
+}
+
+// Detalhe do Host no back-end (#479). Hotel e cuidador usam o mesmo id de prestador:
+// se /hosts/{id} responde 404, o id pode ser de um Pet Sitter ou Pet Walker, e o app
+// tenta /providers/{id}. Assim o detalhe, o chat e a solicitação abrem os dois tipos.
+// O 404 nas duas rotas vira HostNotFoundError
 export async function getHostPage(id: string): Promise<HostPage> {
   try {
     const { data } = await backendApi.get<HostDetails>(`/api/v1/hosts/${encodeURIComponent(id)}`);
@@ -192,11 +271,29 @@ export async function getHostPage(id: string): Promise<HostPage> {
     }
     return { host: data, extras: SAMPLE_EXTRAS };
   } catch (error) {
-    if (axios.isAxiosError(error) && error.response?.status === 404) {
-      throw new HostNotFoundError();
+    if (isNotFound(error)) {
+      return getCarePage(id);
     }
     throw error;
   }
+}
+
+// Foto do card quando a busca não manda (cuidador) ou o hotel não tem foto de perfil.
+// Usa a mesma capa do detalhe: primeira foto da galeria e, sem galeria, a foto de perfil.
+// null quando o prestador não tem foto nenhuma
+export async function getProviderPicture(id: string, kind: 'hotel' | 'care'): Promise<string | null> {
+  const path = kind === 'hotel' ? '/api/v1/hosts/' : '/api/v1/providers/';
+  const { data } = await backendApi.get<{ photos?: unknown; pictureUrl?: unknown }>(
+    `${path}${encodeURIComponent(id)}`,
+  );
+  const firstPhoto = Array.isArray(data.photos) && typeof data.photos[0] === 'string' ? data.photos[0] : null;
+  const picture = typeof data.pictureUrl === 'string' ? data.pictureUrl : null;
+  return firstPhoto ?? picture;
+}
+
+// "Pinheiros, Moema" ou "Toda a cidade", para a área de atendimento do cuidador
+export function formatCareArea(care: CareDetails): string {
+  return care.neighborhoods.length > 0 ? care.neighborhoods.join(', ') : 'Toda a cidade';
 }
 
 // Preço do serviço mais barato, ou null quando o Host não tem serviço ativo

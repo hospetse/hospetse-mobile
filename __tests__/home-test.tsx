@@ -21,6 +21,15 @@ jest.mock('../src/context/SessionContext', () => ({
   useSession: jest.fn(),
 }));
 
+// A Home busca as hospedagens ao abrir: estes testes não dependem da rede
+jest.mock('../src/services/hosts', () => ({
+  ...jest.requireActual('../src/services/hosts'),
+  searchHosts: jest.fn().mockResolvedValue({ items: [], total: 0 }),
+}));
+jest.mock('../src/services/careProviders', () => ({
+  searchCareProviders: jest.fn().mockResolvedValue({ items: [], total: 0 }),
+}));
+
 const mockedSession = useSession as jest.Mock;
 
 const CURRENT_USER = {

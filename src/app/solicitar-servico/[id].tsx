@@ -25,6 +25,7 @@ import {
   toServiceRequestError,
 } from '../../services/serviceRequests';
 import { formatDate, fromIsoDate, toIsoDate } from '../../utils/calendar';
+import { isProfileIncompleteError } from '../../utils/isProfileIncompleteError';
 import { serviceFromParam } from '../../utils/searchParams';
 import { formatCurrency } from '../../utils/money';
 
@@ -46,7 +47,7 @@ export function availableTimeSlots(date: Date | null, now: Date = new Date()): s
 }
 
 type ServiceKind = Exclude<ServiceType, 'Pet Hotel'>;
-type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
+type LoadState = 'loading' | 'ready' | 'not-found' | 'profile-incomplete' | 'error';
 type FormFieldName = 'pet' | 'date' | 'time' | 'address' | 'accessInstructions' | 'medication';
 type FormErrors = Partial<Record<FormFieldName, string>>;
 
@@ -140,7 +141,8 @@ export default function ServiceRequestScreen() {
       })
       .catch((error) => {
         if (active) {
-          setState(error instanceof HostNotFoundError ? 'not-found' : 'error');
+          // Sem perfil de Tutor, a lista de pets responde 403 PROFILE_INCOMPLETE: tentar de novo repetiria o erro (#605)
+          setState(error instanceof HostNotFoundError ? 'not-found' : isProfileIncompleteError(error) ? 'profile-incomplete' : 'error');
         }
       });
     return () => {
@@ -269,6 +271,19 @@ export default function ServiceRequestScreen() {
         <Skeleton height={28} width={220} />
         <Skeleton height={80} width="100%" />
         <Skeleton height={220} width="100%" />
+      </View>
+    );
+  }
+
+  if (state === 'profile-incomplete') {
+    return (
+      <View style={[styles.screen, styles.message, { paddingTop: insets.top }]}>
+        <Text accessibilityRole="header" style={styles.messageTitle}>Cadastro incompleto</Text>
+        <Text style={styles.messageText}>{failureMessage({ kind: 'profile-incomplete' })}</Text>
+        <Button onPress={() => router.push('/perfil/editar')} title="Completar cadastro" />
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={styles.messageLink}>
+          <Text style={styles.link}>Voltar</Text>
+        </TouchableOpacity>
       </View>
     );
   }

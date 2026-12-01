@@ -49,6 +49,20 @@ export async function listPendingHostReservations(
   return data;
 }
 
+export type CareReservation = {
+  id: string;
+  tutor: { name: string };
+  pet: { name: string };
+  startsAt: string;
+  neighborhood: string | null;
+  totalValue: number;
+};
+
+export async function listPendingCareReservations(): Promise<{ items: CareReservation[]; total: number }> {
+  const { data } = await backendApi.get<{ items: CareReservation[]; total: number }>('/api/v1/providers/me/requests');
+  return data;
+}
+
 export async function acceptHostReservation(id: string): Promise<HostDecision> {
   const { data } = await backendApi.post<HostDecision>(`/api/v1/me/host/reservations/${encodeURIComponent(id)}/accept`);
   return data;

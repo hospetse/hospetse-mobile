@@ -1,9 +1,12 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
+import MyReservationsScreen from '../src/app/minhas-contratacoes';
 import HostReservationsScreen, { hostReservationsErrorMessage } from '../src/app/reservas';
 import { backendApi } from '../src/services/api';
+import { getHostProfile } from '../src/services/host-registration';
 import { HostPendingReservation } from '../src/services/hostReservations';
+import { getCurrentUser, type CurrentUser } from '../src/services/users';
 import { formatDate, formatIsoDateTime } from '../src/utils/calendar';
 import { httpError, networkError } from '../test-utils/http';
 
@@ -16,8 +19,12 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 
 jest.mock('../src/services/api', () => ({ backendApi: { get: jest.fn() } }));
+jest.mock('../src/services/host-registration', () => ({ getHostProfile: jest.fn() }));
+jest.mock('../src/services/users', () => ({ getCurrentUser: jest.fn() }));
 
 const mockedGet = backendApi.get as jest.Mock;
+const APPROVED_HOST = { validationStatus: 'approved' } as NonNullable<Awaited<ReturnType<typeof getHostProfile>>>;
+const TUTOR = { profile: { status: 'complete' } } as CurrentUser;
 const REQUEST: HostPendingReservation = {
   id: 'request-1',
   status: 'requested',
@@ -46,7 +53,11 @@ async function renderScreen(items: HostPendingReservation[] = [REQUEST]) {
 }
 
 describe('Tela de solicitações pendentes do Host', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.mocked(getHostProfile).mockResolvedValue(APPROVED_HOST);
+    jest.mocked(getCurrentUser).mockResolvedValue(TUTOR);
+  });
 
   test('busca a primeira página e mostra Tutor, pet, período, valor e observação', async () => {
     await renderScreen();
@@ -89,6 +100,106 @@ describe('Tela de solicitações pendentes do Host', () => {
     const user = await renderScreen();
     await user.press(screen.getByLabelText('Home'));
     expect(router.replace).toHaveBeenCalledWith('/home');
+  });
+
+  test('permite trocar das solicitações recebidas para as contratações como Tutor', async () => {
+    const user = await renderScreen();
+
+    expect(await screen.findByRole('tab', { name: 'Anfitrião', selected: true })).toBeOnTheScreen();
+    await user.press(screen.getByRole('tab', { name: 'Tutor' }));
+    expect(router.replace).toHaveBeenCalledWith('/minhas-contratacoes');
+  });
+
+  test('mostra a categoria e a lista para Anfitrião sem perfil de Tutor', async () => {
+    jest.mocked(getCurrentUser).mockResolvedValue({ profile: { status: 'incomplete' } } as CurrentUser);
+    await renderScreen();
+
+    expect(await screen.findByText('Ana Clara')).toBeOnTheScreen();
+    expect(screen.getByText('Anfitrião')).toBeOnTheScreen();
+    expect(screen.queryByRole('tablist')).toBeNull();
+  });
+
+  test.each([
+    ['pet_sitter', 'Pet Sitter'],
+    ['pet_walker', 'Pet Walker'],
+  ])('usa a fila de cuidadores para %s', async (providerType, label) => {
+    jest.mocked(getHostProfile).mockResolvedValue(null);
+    jest.mocked(getCurrentUser).mockResolvedValue({ profile: { status: 'incomplete' } } as CurrentUser);
+    mockedGet.mockResolvedValueOnce({ data: { providerType, validationStatus: 'approved' } });
+    mockedGet.mockResolvedValueOnce({ data: { items: [{
+      id: 'care-1', tutor: { name: 'Ana Clara' }, pet: { name: 'Luna' }, startsAt: '2026-12-18T14:00:00Z',
+      totalValue: 80, neighborhood: 'Centro',
+    }], total: 1 } });
+    await render(<HostReservationsScreen />);
+
+    expect(await screen.findByText('Luna')).toBeOnTheScreen();
+    expect(screen.getByText(label)).toBeOnTheScreen();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(mockedGet).toHaveBeenCalledWith('/api/v1/providers/me/requests');
+    expect(screen.queryByText('Gerenciar disponibilidade')).toBeNull();
+  });
+});
+
+describe('Minhas contratações na aba Reservas', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.mocked(getCurrentUser).mockResolvedValue(TUTOR);
+    mockedGet.mockResolvedValue({
+      data: { items: [{
+        id: 'contract-1',
+        type: 'hospedagem',
+        status: 'requested',
+        provider: { id: 'host-1', name: 'Hotel Patinhas' },
+        pet: { id: 'pet-1', name: 'Nina' },
+        startDate: '2026-12-18',
+        endDate: '2026-12-21',
+        totalValue: 360,
+      }], total: 1 },
+    });
+  });
+
+  test('mostra as reservas feitas como Tutor e permite voltar ao modo Anfitrião', async () => {
+    jest.mocked(getHostProfile).mockResolvedValue(APPROVED_HOST);
+    await render(<MyReservationsScreen />);
+
+    expect(await screen.findByText('Hotel Patinhas')).toBeOnTheScreen();
+    expect(await screen.findByRole('tab', { name: 'Tutor', selected: true })).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByRole('tab', { name: 'Anfitrião' }));
+    expect(router.replace).toHaveBeenCalledWith('/reservas');
+  });
+
+  test('mostra as reservas feitas por quem não tem cadastro de Anfitrião', async () => {
+    jest.mocked(getHostProfile).mockResolvedValue(null);
+    const contracts = mockedGet.getMockImplementation();
+    mockedGet.mockImplementation((path) => path === '/api/v1/me/provider' ? Promise.reject(httpError(404)) : contracts?.(path));
+    await render(<MyReservationsScreen />);
+
+    expect(await screen.findByText('Hotel Patinhas')).toBeOnTheScreen();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(mockedGet).toHaveBeenCalledWith('/api/v1/me/contracts', { params: { pageSize: 50 } });
+  });
+
+  test('encerra o carregamento quando a API falha e mostra a lista após tentar novamente', async () => {
+    jest.mocked(getHostProfile).mockResolvedValue(APPROVED_HOST);
+    mockedGet.mockRejectedValueOnce(networkError());
+    await render(<MyReservationsScreen />);
+
+    expect(await screen.findByText('Não foi possível carregar suas reservas.')).toBeOnTheScreen();
+    expect(screen.queryByText('Carregando reservas…')).toBeNull();
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Tentar novamente' }));
+    expect(await screen.findByText('Hotel Patinhas')).toBeOnTheScreen();
+  });
+
+  test('usa o nome da categoria no seletor de Tutor que também é Pet Walker', async () => {
+    jest.mocked(getHostProfile).mockResolvedValue(null);
+    const contracts = mockedGet.getMockImplementation();
+    mockedGet.mockImplementation((path) => path === '/api/v1/me/provider'
+      ? Promise.resolve({ data: { providerType: 'pet_walker', validationStatus: 'approved' } })
+      : contracts?.(path));
+    await render(<MyReservationsScreen />);
+
+    await userEvent.setup().press(await screen.findByRole('tab', { name: 'Pet Walker' }));
+    expect(router.replace).toHaveBeenCalledWith('/reservas');
   });
 });
 

@@ -22,6 +22,9 @@ jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+jest.mock('../src/services/host-registration', () => ({ getHostProfile: async () => ({ validationStatus: 'approved' }) }));
+jest.mock('../src/services/users', () => ({ getCurrentUser: async () => ({ profile: { status: 'incomplete' } }) }));
+
 jest.mock('../src/services/hostReservations', () => ({
   ...jest.requireActual('../src/services/hostReservations'),
   listAcceptedHostStays: jest.fn(),

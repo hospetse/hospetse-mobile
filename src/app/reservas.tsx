@@ -102,7 +102,7 @@ export default function HostReservationsScreen() {
                 onChat={() =>
                   router.push({
                     pathname: '/chat/[id]',
-                    params: { id: 'host-current', conversationId: request.id, role: 'host' },
+                    params: { id: 'host-current', contractId: request.id, role: 'host' },
                   })
                 }
                 onPress={() => router.push({ pathname: '/reserva-host/[id]', params: { id: request.id } })}

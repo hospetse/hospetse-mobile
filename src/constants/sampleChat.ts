@@ -9,6 +9,12 @@ export type ChatMessage = {
   // 09:20
   time: string;
   text: string;
+  // Nome de quem escreveu, nas conversas reais da contratação
+  authorName?: string | null;
+  // Mensagem de quem está vendo (fica à direita). Sem o campo, a do Tutor fica à direita
+  mine?: boolean;
+  // Enviada e ainda sem confirmação do servidor
+  pending?: boolean;
   imageUri?: string;
   // Respostas rápidas que o Tutor pode tocar para enviar
   suggestions?: string[];

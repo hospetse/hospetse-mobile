@@ -15,9 +15,11 @@ type ChatBubbleProps = {
 // Balão de uma mensagem. O Tutor fica à direita, em laranja. O Assistente (com "Ativa")
 // e o Host (com "Atendimento Humano") ficam à esquerda, com cores diferentes
 export function ChatBubble({ hostName, message, onSuggestion, onReport }: ChatBubbleProps) {
-  const isTutor = message.author === 'tutor';
-  const isHost = message.author === 'host';
-  const authorName = isTutor ? 'Você' : isHost ? hostName : 'Assistente Hospetse';
+  // Quem está vendo fica à direita: o Tutor no chat dele e o Host no atendimento da contratação
+  const isTutor = message.mine ?? message.author === 'tutor';
+  const isHost = !isTutor && message.author === 'host';
+  const isOtherTutor = !isTutor && message.author === 'tutor';
+  const authorName = isTutor ? 'Você' : isHost ? hostName : isOtherTutor ? (message.authorName ?? 'Tutor') : 'Assistente Hospetse';
 
   return (
     <View style={[styles.row, isTutor && styles.rowTutor]}>
@@ -26,8 +28,8 @@ export function ChatBubble({ hostName, message, onSuggestion, onReport }: ChatBu
           {authorName}
           {/* Selos ao lado do nome */}
           {'  '}
-          <Text style={isHost ? styles.humanTag : styles.activeTag}>
-            {isHost ? 'Atendimento Humano' : 'Ativa'}
+          <Text style={isHost || isOtherTutor ? styles.humanTag : styles.activeTag}>
+            {isHost ? 'Atendimento Humano' : isOtherTutor ? 'Tutor' : 'Ativa'}
           </Text>
         </Text>
       ) : null}
@@ -37,10 +39,10 @@ export function ChatBubble({ hostName, message, onSuggestion, onReport }: ChatBu
         accessibilityLabel={`${authorName}, ${message.time}: ${message.text}`}
         style={[
           styles.bubble,
-          isTutor ? styles.bubbleTutor : isHost ? styles.bubbleHost : styles.bubbleAssistant,
+          isTutor ? styles.bubbleTutor : isHost || isOtherTutor ? styles.bubbleHost : styles.bubbleAssistant,
         ]}
       >
-        {!isTutor && !isHost ? (
+        {!isTutor && !isHost && !isOtherTutor ? (
           <Icon color={theme.colors.button} name="smart_toy" size={theme.icon.medium} />
         ) : null}
         <Text style={[styles.text, isTutor && styles.textTutor]}>{message.text}</Text>
@@ -51,7 +53,7 @@ export function ChatBubble({ hostName, message, onSuggestion, onReport }: ChatBu
             style={styles.image}
           />
         ) : null}
-        <Text style={[styles.time, isTutor && styles.timeTutor]}>{message.time}</Text>
+        <Text style={[styles.time, isTutor && styles.timeTutor]}>{message.pending ? 'Enviando…' : message.time}</Text>
       </View>
 
       {onReport ? (

@@ -67,7 +67,7 @@ export default function MyReservationsScreen() {
             {reservations.map((reservation) => (
               <TutorReservationCard
                 key={reservation.id}
-                onChat={() => router.push({ pathname: '/chat/[id]', params: { id: reservation.hostId, conversationId: reservation.id } })}
+                onChat={() => router.push({ pathname: '/chat/[id]', params: { id: reservation.hostId, contractId: reservation.id } })}
                 onPrimaryAction={() => {
                   if (reservation.status === 'awaiting_payment') {
                     router.push({ pathname: '/pagamento/[id]', params: { id: reservation.id } });

@@ -654,6 +654,11 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **O que mudou:** o `SAMPLE_USER` saiu de `src/constants/sampleData.ts`. Sem usuário, o nome fica vazio. O `UserHeader` aceita `avatarUri` e `city` nulos: sem foto mostra o ícone de pessoa, e sem cidade a linha não aparece. A Home e os resultados passam `null` nos dois, porque o `/me` ainda não manda foto nem cidade.
 - **Verificação:** Home e resultados sem usuário e o Sair da Home verificados com um teste temporário, removido depois; `npx tsc --noEmit` e a suíte completa (43 suítes, 341 testes) passaram. Falta conferir no app.
 
+## 2026-11-30: Alternância de papel na aba Reservas
+
+- A aba exibe Tutor, Anfitrião, Pet Sitter ou Pet Walker conforme o perfil. O seletor fica disponível para prestadores aprovados com perfil de Tutor completo. A fila de Pet Sitter e Pet Walker usa o endpoint de solicitações do cuidador.
+- A vista Tutor mostra um indicador durante a consulta e oferece nova tentativa quando a lista falha. TypeScript e 40 testes focados em reservas e notificações passaram. A conferência em aparelho ficou pendente.
+
 ## 2026-12-01: Conversa real pela API e pelo WebSocket (Bug #629)
 - **Branch:** `fix/629-chat-no-mobile-e-simulado-e-nao-usa-o-websocket`, criada da branch da #623 (precisa do id real da contratação), com a `develop` integrada; mesmo nome no back-end.
 - **Arquivos:** criados `src/services/conversations.ts`, `src/services/chatSocket.ts` e `__tests__/chat-socket-test.ts`; alterados `src/app/chat/[id].tsx`, `src/components/ChatBubble.tsx` (quem vê fica à direita, selo "Tutor"), `src/components/ChatInput.tsx` (sem anexo e áudio), `src/app/host/[id].tsx`, `src/app/minhas-contratacoes.tsx`, `src/app/reservas.tsx` e `src/app/notificacoes.tsx`; removidos `src/services/tutorMessaging.ts`, `src/services/tutorConversations.ts` e o teste do mock.

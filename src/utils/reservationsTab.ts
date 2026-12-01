@@ -1,13 +1,33 @@
-import { getHostProfile } from '../services/host-registration';
+import { backendApi } from '../services/api';
+import { getErrorStatus, isRequestError } from '../services/auth';
+import { getHostProfile, type HostValidationStatus } from '../services/host-registration';
+import type { ProviderType } from '../services/hosts';
 
 export type ReservationsTabPath = '/reservas' | '/minhas-contratacoes';
 
-// Aba Reservas: o Host aprovado vê as solicitações que recebeu; os demais, as próprias contratações de Tutor.
-// Sem resposta do cadastro de Host, cai nas contratações, que é o que todo usuário tem.
+export const RESERVATION_PROVIDER_LABELS: Record<ProviderType, string> = {
+  hotel: 'Anfitrião',
+  pet_sitter: 'Pet Sitter',
+  pet_walker: 'Pet Walker',
+};
+
+export async function getReservationsProvider(): Promise<ProviderType | null> {
+  const host = await getHostProfile();
+  if (host) return host.validationStatus === 'approved' ? 'hotel' : null;
+
+  try {
+    const { data } = await backendApi.get<{ providerType: ProviderType; validationStatus: HostValidationStatus }>('/api/v1/me/provider');
+    const { providerType, validationStatus } = data;
+    return validationStatus === 'approved' && (providerType === 'pet_sitter' || providerType === 'pet_walker') ? providerType : null;
+  } catch (error) {
+    if (isRequestError(error) && getErrorStatus(error) === 404) return null;
+    throw error;
+  }
+}
+
 export async function reservationsTabPath(): Promise<ReservationsTabPath> {
   try {
-    const profile = await getHostProfile();
-    return profile?.validationStatus === 'approved' ? '/reservas' : '/minhas-contratacoes';
+    return (await getReservationsProvider()) ? '/reservas' : '/minhas-contratacoes';
   } catch {
     return '/minhas-contratacoes';
   }

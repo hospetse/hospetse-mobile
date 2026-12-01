@@ -1,20 +1,33 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BottomTabBar } from '../components/BottomTabBar';
-import { ErrorModal } from '../components/ErrorModal';
+import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
-import { Skeleton } from '../components/Skeleton';
+import { ReservationRoleSelector } from '../components/ReservationRoleSelector';
 import { TutorReservationCard } from '../components/TutorReservationCard';
 import { theme } from '../constants/theme';
 import { listMyReservations, TutorReservation } from '../services/tutorReservations';
+import type { ProviderType } from '../services/hosts';
+import { getReservationsProvider } from '../utils/reservationsTab';
 
 export default function MyReservationsScreen() {
   const [reservations, setReservations] = useState<TutorReservation[] | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [provider, setProvider] = useState<ProviderType | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getReservationsProvider().then((result) => {
+      if (active) setProvider(result);
+    }).catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
 
   useEffect(() => {
     let active = true;
@@ -32,11 +45,6 @@ export default function MyReservationsScreen() {
     };
   }, [attempt]);
 
-  function showUnavailable() {
-    // A API de pagamento/acompanhamento ainda pertence às tarefas seguintes.
-    setError(true);
-  }
-
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -45,15 +53,22 @@ export default function MyReservationsScreen() {
             <Icon color={theme.colors.title} name="arrow_back" size={theme.icon.large} />
           </TouchableOpacity>
           <View style={styles.headerTexts}>
-            <Text accessibilityRole="header" style={styles.title}>Minhas contratações</Text>
-            <Text style={styles.subtitle}>Acompanhe seus serviços e hospedagens.</Text>
+            <Text accessibilityRole="header" style={styles.title}>Reservas</Text>
+            <Text style={styles.subtitle}>Tutor</Text>
           </View>
         </View>
 
-        {reservations === null ? (
-          <View accessibilityLabel="Carregando contratações" style={styles.list}>
-            <Skeleton height={300} radius={theme.radius.card} width="100%" />
-            <Skeleton height={260} radius={theme.radius.card} width="100%" />
+        {provider ? <ReservationRoleSelector currentPath="/minhas-contratacoes" provider={provider} /> : null}
+
+        {error ? (
+          <View style={styles.empty}>
+            <Text accessibilityRole="alert" style={styles.emptyText}>Não foi possível carregar suas reservas.</Text>
+            <Button onPress={() => setAttempt((value) => value + 1)} title="Tentar novamente" />
+          </View>
+        ) : reservations === null ? (
+          <View style={styles.loading}>
+            <ActivityIndicator color={theme.colors.button} />
+            <Text accessibilityLiveRegion="polite" style={styles.emptyText}>Carregando reservas…</Text>
           </View>
         ) : reservations.length === 0 ? (
           <View style={styles.empty}>
@@ -73,8 +88,6 @@ export default function MyReservationsScreen() {
                     router.push({ pathname: '/pagamento/[id]', params: { id: reservation.id } });
                   } else if (reservation.status === 'in_progress' || reservation.status === 'completed') {
                     router.push({ pathname: '/acompanhamento/[id]', params: { id: reservation.id } });
-                  } else {
-                    showUnavailable();
                   }
                 }}
                 reservation={reservation}
@@ -89,16 +102,6 @@ export default function MyReservationsScreen() {
         if (key === 'perfil') router.push('/perfil');
         if (key === 'buscar') router.push('/home');
       }} /></View>
-      <ErrorModal
-        buttonTitle={reservations === null ? 'Tentar novamente' : 'Fechar'}
-        message={reservations === null ? 'Não foi possível carregar suas contratações.' : 'Esta etapa ainda será integrada ao backend.'}
-        onClose={() => {
-          if (reservations === null) setAttempt((value) => value + 1);
-          else setError(false);
-        }}
-        title={reservations === null ? 'Algo deu errado' : 'Integração pendente'}
-        visible={error}
-      />
     </SafeAreaView>
   );
 }
@@ -113,9 +116,10 @@ const styles = StyleSheet.create({
   header: { alignItems: 'flex-start', flexDirection: 'row', gap: theme.spacing.medium },
   backButton: { alignItems: 'center', height: theme.spacing.bell, justifyContent: 'center', width: theme.spacing.bell },
   headerTexts: { flex: 1 },
-  title: { color: theme.colors.title, fontFamily: theme.fonts.bold, fontSize: theme.typography.sectionTitle },
+  title: { color: theme.colors.title, fontFamily: theme.fonts.bold, fontSize: theme.typography.title },
   subtitle: { color: theme.colors.subtitle, fontFamily: theme.fonts.regular, fontSize: theme.typography.body, marginTop: theme.spacing.tiny },
   list: { gap: theme.spacing.large, marginTop: theme.spacing.page },
+  loading: { alignItems: 'center', marginTop: theme.spacing.page },
   empty: { alignItems: 'center', backgroundColor: theme.colors.white, borderRadius: theme.radius.card, boxShadow: theme.shadow.soft, marginTop: theme.spacing.page, padding: theme.spacing.page },
   emptyIcon: { alignItems: 'center', backgroundColor: theme.colors.selectedTint, borderRadius: theme.radius.round, height: theme.spacing.successCircle, justifyContent: 'center', width: theme.spacing.successCircle },
   emptyTitle: { color: theme.colors.title, fontFamily: theme.fonts.bold, fontSize: theme.typography.modalTitle, marginTop: theme.spacing.large, textAlign: 'center' },

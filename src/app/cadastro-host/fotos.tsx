@@ -282,7 +282,6 @@ export default function HostPhotosScreen() {
 
     if (error.kind === 'already-submitted') {
       setProgress(null);
-      update({ status: 'pending' });
       router.replace('/cadastro-host/analise');
       return;
     }
@@ -372,9 +371,8 @@ export default function HostPhotosScreen() {
     if (result.ok) {
       patchRow(SUBMIT_ROW, { status: 'done' });
       setProgress(null);
-      // Enviado: CPF, endereço, fotos e documentos saem da memória. A tela de análise só precisa da situação
+      // Depois do envio, os dados de preenchimento saem da memória
       reset();
-      update({ status: 'pending' });
       router.push('/cadastro-host/analise');
       return;
     }

@@ -152,7 +152,6 @@ export default function HostSpaceScreen() {
         return;
       }
       if (hostError.kind === 'already-submitted') {
-        update({ status: 'pending' });
         router.replace('/cadastro-host/analise');
         return;
       }

@@ -1,13 +1,15 @@
-import { router, Stack } from 'expo-router';
-import { useEffect } from 'react';
-import { BackHandler, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Redirect, router, Stack, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
+import { ActivityIndicator, BackHandler, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '../../components/Button';
 import { Icon, IconName } from '../../components/Icon';
 import { StatusPill } from '../../components/StatusPill';
 import { theme } from '../../constants/theme';
-import { HostValidationStatus, useHostRegistration } from '../../context/HostRegistrationContext';
+import { useHostRegistration } from '../../context/HostRegistrationContext';
+import { useHostProfile } from '../../hooks/useHostProfile';
+import type { HostValidationStatus } from '../../services/host-registration';
 
 // O que acontece depois do envio, segundo os documentos do produto (HPET10 e HPET20b)
 const NEXT_STEPS = [
@@ -41,7 +43,7 @@ const VIEWS: Record<Exclude<HostValidationStatus, 'draft'>, StatusView> = {
   approved: {
     icon: 'check',
     title: 'Cadastro aprovado',
-    subtitle: 'Seu perfil de Anfitrião foi aprovado. Você já aparece nas buscas e pode receber solicitações.',
+    subtitle: 'Seu cadastro de Anfitrião foi aprovado.',
     pill: 'Aprovado',
     pillColor: theme.colors.green,
     pillBackground: theme.colors.greenTint,
@@ -50,7 +52,7 @@ const VIEWS: Record<Exclude<HostValidationStatus, 'draft'>, StatusView> = {
   rejected: {
     icon: 'close',
     title: 'Cadastro não aprovado',
-    subtitle: 'Seu cadastro de Anfitrião não foi aprovado. O motivo ainda não aparece no aplicativo.',
+    subtitle: 'Seu cadastro de Anfitrião não foi aprovado.',
     pill: 'Não aprovado',
     pillColor: theme.colors.error,
     pillBackground: theme.colors.iconBackground,
@@ -58,18 +60,15 @@ const VIEWS: Record<Exclude<HostValidationStatus, 'draft'>, StatusView> = {
   },
 };
 
-// Tela final do cadastro de Host (#326): mostra a situação do cadastro no back-end.
-// Logo depois do envio ela é "pendente de validação"; ao retomar, mostra a situação atual
 export default function HostUnderReviewScreen() {
-  const { data, reset } = useHostRegistration();
-  const view = VIEWS[data.status && data.status !== 'draft' ? data.status : 'pending'];
-  const isApproved = data.status === 'approved';
+  const { reset } = useHostRegistration();
+  const { state, retry } = useHostProfile();
 
   // O cadastro já foi enviado: sair da tela apaga o que ficou em memória
-  function goToProfile() {
+  const goToProfile = useCallback(() => {
     reset();
     router.dismissTo('/perfil');
-  }
+  }, [reset]);
 
   function goToHome() {
     reset();
@@ -83,20 +82,38 @@ export default function HostUnderReviewScreen() {
     router.push('/anfitriao');
   }
 
-  // Só em desenvolvimento: a aprovação real é do Administrador (painel Web), então este atalho
-  // mostra o painel do Anfitrião sem esperar por ela
-  function previewHostPanel() {
-    router.push('/anfitriao');
-  }
-
   // O botão voltar do Android leva ao Perfil, em vez de reabrir as etapas do cadastro
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       goToProfile();
       return true;
     });
     return () => subscription.remove();
-  });
+  }, [goToProfile]));
+
+  if (state.status === 'signed-out') return <Redirect href="/" />;
+  if (state.status !== 'ready') {
+    return (
+      <SafeAreaView style={styles.screen}>
+        <Stack.Screen options={{ gestureEnabled: false }} />
+        <View style={styles.content}>
+          {state.status === 'loading' ? (
+            <ActivityIndicator accessibilityLabel="Consultando cadastro de anfitrião" color={theme.colors.button} />
+          ) : (
+            <>
+              <Text style={styles.subtitle}>Não foi possível consultar o cadastro de anfitrião.</Text>
+              <Button onPress={retry} title="Tentar novamente" />
+              <Button onPress={goToProfile} title="Voltar ao Perfil" />
+            </>
+          )}
+        </View>
+      </SafeAreaView>
+    );
+  }
+  const { profile } = state;
+  if (!profile || profile.validationStatus === 'draft') return <Redirect href="/perfil" />;
+  const view = VIEWS[profile.validationStatus];
+  const isApproved = profile.validationStatus === 'approved';
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -111,6 +128,9 @@ export default function HostUnderReviewScreen() {
           {view.title}
         </Text>
         <Text style={styles.subtitle}>{view.subtitle}</Text>
+        {profile.validationStatus === 'rejected' && profile.rejectionReason ? (
+          <Text style={styles.subtitle}>{profile.rejectionReason}</Text>
+        ) : null}
 
         <View style={styles.card}>
           <StatusPill
@@ -145,15 +165,6 @@ export default function HostUnderReviewScreen() {
         <TouchableOpacity accessibilityRole="button" onPress={goToHome} style={styles.homeLink}>
           <Text style={styles.homeLinkText}>Ir para o Início</Text>
         </TouchableOpacity>
-        {__DEV__ && !isApproved ? (
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={previewHostPanel}
-            style={styles.homeLink}
-          >
-            <Text style={styles.previewLinkText}>Ver prévia do painel do Anfitrião (só em desenvolvimento)</Text>
-          </TouchableOpacity>
-        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -226,11 +237,5 @@ const styles = StyleSheet.create({
     color: theme.colors.button,
     fontFamily: theme.fonts.semiBold,
     fontSize: theme.typography.button,
-  },
-  previewLinkText: {
-    color: theme.colors.textMuted,
-    fontFamily: theme.fonts.regular,
-    fontSize: theme.typography.label,
-    textAlign: 'center',
   },
 });

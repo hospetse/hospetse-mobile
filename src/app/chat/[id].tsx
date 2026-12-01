@@ -17,12 +17,14 @@ import { BookingInterest } from '../../components/BookingInterest';
 import { Button } from '../../components/Button';
 import { ChatBubble } from '../../components/ChatBubble';
 import { ChatInput } from '../../components/ChatInput';
+import { ReportModal } from '../../components/ReportModal';
 import { Icon } from '../../components/Icon';
 import { Skeleton } from '../../components/Skeleton';
 import { ChatMessage, SAMPLE_CHAT } from '../../constants/sampleChat';
 import { SAMPLE_PETS } from '../../constants/sampleData';
 import { theme } from '../../constants/theme';
 import { usePets } from '../../context/PetsContext';
+import { USE_SAMPLE_PENALTIES } from '../../services/penalties';
 import { getHostPage, HostDetails, HostNotFoundError, lowestPrice } from '../../services/hosts';
 import { ConversationRole } from '../../services/tutorConversations';
 import { MockMessagingConnection, openMockMessaging } from '../../services/tutorMessaging';
@@ -65,6 +67,7 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>(SAMPLE_CHAT);
   const [conversationStatus, setConversationStatus] = useState<'open' | 'closed'>('open');
   const [draft, setDraft] = useState('');
+  const [reportedMessageId, setReportedMessageId] = useState<string | null>(null);
   // Quanto do teclado fica por cima da tela (0 = fechado)
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   // Altura da tela, medida no onLayout. Fica num ref porque os ouvintes do teclado são criados uma vez só
@@ -221,6 +224,14 @@ export default function ChatScreen() {
     startDate && endDate ? `${formatDate(startDate)} - ${formatDate(endDate)}` : 'Escolha as datas na busca';
   const pet = pets.find((item) => item.id === petId) ?? (__DEV__ ? SAMPLE_PETS.find((item) => item.id === petId) : null);
 
+  // Denuncia só mensagem da outra pessoa da contratação. O assistente não tem autor para penalizar, e o id simulado
+  // não é aceito pelo POST /api/v1/reports (UUID), então fora da simulação só mensagens reais podem ser denunciadas.
+  function canReport(message: ChatMessage): boolean {
+    const otherAuthor = role === 'host' ? 'tutor' : 'host';
+    return message.author === otherAuthor && (USE_SAMPLE_PENALTIES || UUID.test(message.id));
+  }
+
+
   return (
     <View
       onLayout={(event) => {
@@ -275,7 +286,12 @@ export default function ChatScreen() {
           return (
             <View key={message.id} style={styles.messageGroup}>
               {newDay ? <Text style={styles.day}>{message.day}</Text> : null}
-              <ChatBubble hostName={host.name} message={message} onSuggestion={sendMessage} />
+              <ChatBubble
+                hostName={host.name}
+                message={message}
+                onReport={canReport(message) ? () => setReportedMessageId(message.id) : undefined}
+                onSuggestion={sendMessage}
+              />
             </View>
           );
         })}
@@ -296,9 +312,16 @@ export default function ChatScreen() {
           value={draft}
         />
       </View>
+      <ReportModal
+        onClose={() => setReportedMessageId(null)}
+        target={reportedMessageId ? { type: 'message', id: reportedMessageId } : null}
+        visible={reportedMessageId !== null}
+      />
     </View>
   );
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const styles = StyleSheet.create({
   screen: {

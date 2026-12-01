@@ -570,3 +570,10 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Decisões:** DT-45. Passeio e banho por Sim/Não; campos de texto crescem com o conteúdo; registros do dia fechados pela hora.
 - **Verificação:** `npx tsc --noEmit` passou; Jest completo passou; fluxo testado pelo Lucas no simulador iOS contra a API de produção, com `host.gatos@hospetse.dev` e três hospedagens `checked_in` criadas à mão no banco (marcadas `[teste #540]`).
 - **Commits / PR:** ver o PR da #540.
+
+## 2026-11-30: Denúncia, aviso de penalidade e conta restrita no Mobile (#417)
+- **Branch:** `feature/417-implementar-a-denuncia-o-aviso-de-penalidade-e-as-mensagens-de-conta-restrita-no-mobile`, da `develop` (`dd32940`), na worktree `hospetse_v1/worktrees/mobile-417`.
+- **Arquivos:** criados `src/components/PenaltyNoticeModal.tsx` (aviso em modal com fundo fosco, aberto pela Home), `src/components/ReportModal.tsx`, `src/services/reports.ts`, `src/services/penalties.ts`, `src/utils/accountStateMessage.ts` e quatro testes; alterados `src/app/index.tsx` (mensagens por estado da conta e limpeza do acesso), `src/app/home.tsx` (abre o aviso), `src/app/host/[id].tsx`, `src/app/chat/[id].tsx`, `src/components/ChatBubble.tsx`, `src/components/Icon.tsx` (`warning`) e `src/services/hosts.ts` (`userId?`).
+- **Decisões:** DT-46.
+- **Verificação:** `npx tsc --noEmit` passou; 34 suítes e 273 testes Jest passaram (já com a develop do PR 156); aviso conferido na web com `EXPO_PUBLIC_USE_SAMPLE_PENALTIES=true`. Contrato da #582 não existe no back-end; integração real não testada.
+- **Commits / PR:** ver o PR da #417. A integração final do aviso e das mensagens de conta depende da #582.

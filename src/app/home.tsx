@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BottomTabBar, TabKey } from '../components/BottomTabBar';
 import { FilterChip } from '../components/FilterChip';
+import { PenaltyNoticeModal } from '../components/PenaltyNoticeModal';
 import { PetCard } from '../components/PetCard';
 import { SearchBar } from '../components/SearchBar';
 import { SearchFilters, SearchModal } from '../components/SearchModal';
@@ -245,6 +246,8 @@ export default function HomeScreen() {
         petsLoading={petsLoading}
         visible={searchOpen}
       />
+      {/* Advertência ou suspensão encerrada sem ciência aparece por cima da Home (#417) */}
+      <PenaltyNoticeModal />
     </SafeAreaView>
   );
 }

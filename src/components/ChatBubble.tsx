@@ -8,11 +8,13 @@ type ChatBubbleProps = {
   hostName: string;
   message: ChatMessage;
   onSuggestion: (text: string) => void;
+  // Só nas mensagens da outra pessoa da contratação (#417)
+  onReport?: () => void;
 };
 
 // Balão de uma mensagem. O Tutor fica à direita, em laranja. O Assistente (com "Ativa")
 // e o Host (com "Atendimento Humano") ficam à esquerda, com cores diferentes
-export function ChatBubble({ hostName, message, onSuggestion }: ChatBubbleProps) {
+export function ChatBubble({ hostName, message, onSuggestion, onReport }: ChatBubbleProps) {
   const isTutor = message.author === 'tutor';
   const isHost = message.author === 'host';
   const authorName = isTutor ? 'Você' : isHost ? hostName : 'Assistente Hospetse';
@@ -52,6 +54,15 @@ export function ChatBubble({ hostName, message, onSuggestion }: ChatBubbleProps)
         <Text style={[styles.time, isTutor && styles.timeTutor]}>{message.time}</Text>
       </View>
 
+      {onReport ? (
+        <TouchableOpacity
+          accessibilityLabel={`Denunciar mensagem de ${authorName}`}
+          accessibilityRole="button"
+          onPress={onReport}
+        >
+          <Text style={styles.report}>Denunciar</Text>
+        </TouchableOpacity>
+      ) : null}
       {message.suggestions ? (
         <View style={styles.suggestions}>
           {message.suggestions.map((suggestion) => (
@@ -71,6 +82,12 @@ export function ChatBubble({ hostName, message, onSuggestion }: ChatBubbleProps)
 }
 
 const styles = StyleSheet.create({
+  report: {
+    color: theme.colors.error,
+    fontFamily: theme.fonts.regular,
+    fontSize: theme.typography.captionSmall,
+    marginTop: theme.spacing.tiny,
+  },
   row: {
     alignItems: 'flex-start',
     gap: theme.spacing.tiny,

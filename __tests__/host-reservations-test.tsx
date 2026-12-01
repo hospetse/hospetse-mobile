@@ -39,8 +39,16 @@ const REQUEST: HostPendingReservation = {
   },
 };
 
+// Responde cada estado da lista do Host com os itens dele
+function respond(byStatus: Partial<Record<HostPendingReservation['status'], HostPendingReservation[]>>) {
+  mockedGet.mockImplementation((_url: string, { params }: { params: { status: HostPendingReservation['status'] } }) => {
+    const items = byStatus[params.status] ?? [];
+    return Promise.resolve({ data: { items, page: 1, pageSize: 20, total: items.length } });
+  });
+}
+
 async function renderScreen(items: HostPendingReservation[] = [REQUEST]) {
-  mockedGet.mockResolvedValue({ data: { items, page: 1, pageSize: 20, total: items.length } });
+  respond({ requested: items });
   await render(<HostReservationsScreen />);
   return userEvent.setup();
 }
@@ -70,9 +78,8 @@ describe('Tela de solicitações pendentes do Host', () => {
   });
 
   test('mostra erro e tenta novamente', async () => {
-    mockedGet.mockRejectedValueOnce(networkError()).mockResolvedValueOnce({
-      data: { items: [REQUEST], page: 1, pageSize: 20, total: 1 },
-    });
+    respond({ requested: [REQUEST] });
+    mockedGet.mockRejectedValueOnce(networkError());
     const user = await render(<HostReservationsScreen />).then(() => userEvent.setup());
 
     expect(await screen.findByText('Não foi possível conectar. Verifique sua internet e tente de novo.')).toBeOnTheScreen();
@@ -97,5 +104,40 @@ describe('Mensagens da lista do Host', () => {
     expect(hostReservationsErrorMessage(httpError(403))).toBe(
       'Esta área está disponível apenas para prestadores de serviço.',
     );
+  });
+
+  test('mostra as aceitas aguardando pagamento e as confirmadas, com conversa e sem decidir de novo', async () => {
+    respond({
+      requested: [],
+      awaiting_payment: [{ ...REQUEST, id: 'waiting-1', status: 'awaiting_payment', tutor: { name: 'Bruno' } }],
+      accepted: [{ ...REQUEST, id: 'paid-1', status: 'accepted', tutor: { name: 'Carla' } }],
+    });
+    const user = await render(<HostReservationsScreen />).then(() => userEvent.setup());
+
+    expect(await screen.findByRole('header', { name: 'Aguardando pagamento' })).toBeOnTheScreen();
+    expect(screen.getByText('AGUARDANDO PAGAMENTO')).toBeOnTheScreen();
+    expect(screen.getByText('Bruno')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Confirmadas' })).toBeOnTheScreen();
+    expect(screen.getByText('CONFIRMADA')).toBeOnTheScreen();
+    expect(mockedGet).toHaveBeenCalledWith('/api/v1/me/host/reservations', { params: { status: 'awaiting_payment', page: 1, pageSize: 50 } });
+
+    const chats = screen.getAllByRole('button', { name: 'Falar com o Tutor' });
+    await user.press(chats[0]);
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/chat/[id]', params: { id: 'host-current', contractId: 'waiting-1', role: 'host' } });
+
+    await user.press(screen.getByRole('button', { name: 'Ver hospedagens ativas' }));
+    expect(router.push).toHaveBeenCalledWith('/hospedagem-ativa');
+  });
+
+  test('falha nas seções extras não derruba as pendentes', async () => {
+    mockedGet.mockImplementation((_url: string, { params }: { params: { status: string } }) =>
+      params.status === 'requested'
+        ? Promise.resolve({ data: { items: [REQUEST], page: 1, pageSize: 20, total: 1 } })
+        : Promise.reject(httpError(400)),
+    );
+    await render(<HostReservationsScreen />);
+
+    expect(await screen.findByText('Ana Clara')).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Aguardando pagamento' })).toBeNull();
   });
 });

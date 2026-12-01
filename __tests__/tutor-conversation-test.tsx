@@ -92,10 +92,19 @@ describe('Chat da contratação pela API e pelo WebSocket', () => {
 
     expect(sendSpy).toHaveBeenCalledWith('Tudo certo com o Thor?');
     expect(screen.getByText('Enviando…')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Mensagem').props.value).toBe('');
 
     await act(async () => handlers.onMessage(confirmed('Tudo certo com o Thor?'), 'client-1'));
     expect(screen.getAllByText('Tudo certo com o Thor?')).toHaveLength(1);
     expect(screen.queryByText('Enviando…')).toBeNull();
+  });
+
+  test('envio desligado com o campo vazio, sem anexo, áudio, ligar ou contato direto', async () => {
+    await renderChat({ id: 'host-1', contractId: CONTRACT_ID }, 'Hotel Só Cães');
+
+    expect(screen.getByRole('button', { name: 'Enviar mensagem' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Anexar|Gravar|ligar/i })).toBeNull();
+    expect(screen.queryByText(/@|telefone|whatsapp/i)).toBeNull();
   });
 
   test('mensagem do outro participante chega em tempo real, uma vez só', async () => {
@@ -139,18 +148,12 @@ describe('Chat da contratação pela API e pelo WebSocket', () => {
     expect(screen.getByText('Esta conversa está encerrada.')).toBeOnTheScreen();
   });
 
-  test('"Tire suas dúvidas" antes da reserva continua com o assistente de exemplo', async () => {
-    mockedGet.mockResolvedValue({
-      data: {
-        id: 'host-1', name: 'Recanto Pata Mansa', description: null, pictureUrl: null,
-        location: { city: 'Maringá', neighborhood: null }, photos: [],
-        accepts: { species: [], sizes: [], breeds: [] }, services: [{ id: 's-1', name: 'Diária', price: 100 }],
-        reputation: { rating: null, reviewCount: 0 },
-      },
-    });
-    await renderChat({ id: 'host-1' }, 'Recanto Pata Mansa');
+  test('sem contratação não há conversa: mostra "Conversa não encontrada" sem chamar a API', async () => {
+    mockedParams.mockReturnValue({ id: 'host-1' });
+    await render(<ChatScreen />);
 
-    expect(screen.getByText(/Sou o Assistente da Hospetse/)).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'Conversa não encontrada' })).toBeOnTheScreen();
+    expect(mockedPost).not.toHaveBeenCalled();
     expect(mockedConnect).not.toHaveBeenCalled();
   });
 });

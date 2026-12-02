@@ -73,7 +73,7 @@ describe('Validação da rotina diária', () => {
 describe('Registros de hoje', () => {
   test('agrupa por registro, só do dia, do mais recente ao mais antigo', () => {
     const at = (h: number, d = 30) => new Date(2026, 10, d, h, 0).toISOString();
-    const item = (id: string, registeredAt: string) => ({ id, type: 'activities' as const, description: id, administeredAt: null, registeredAt });
+    const item = (id: string, registeredAt: string) => ({ id, type: 'activities' as const, description: id, administeredAt: null, photoUrl: null, registeredAt });
     const records = todayRecords([item('ontem', at(10, 29)), item('a', at(9)), item('b', at(9)), item('c', at(14))], NOW);
     expect(records.map((record) => record.items.map((entry) => entry.id))).toEqual([['c'], ['a', 'b']]);
   });

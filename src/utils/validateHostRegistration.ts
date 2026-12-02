@@ -1,10 +1,15 @@
 import {
   CAPACITY_MAX,
+  CareExperience,
   DESCRIPTION_MAX,
   DESCRIPTION_MIN,
   HostDocumentType,
+  isCareKind,
+  KILOMETER_RADIUS_MAX,
   PetSpecies,
+  ProviderKind,
 } from '../constants/hostRegistration';
+import { parseKilometerRadius } from './hostRegistrationMapping';
 import type { PetSize } from '../constants/search';
 import { isValidCnpj, isValidCpf } from './cpfCnpj';
 import { onlyDigits } from './formatZipCode';
@@ -13,16 +18,23 @@ import { onlyDigits } from './formatZipCode';
 // Espelha as regras do back-end (#325), mas não substitui: o servidor valida de novo
 
 export type HostSpaceValues = {
+  // Sem tipo, vale o Host (hotel)
+  providerType?: ProviderKind;
   acceptedSizes: PetSize[];
   acceptedSpecies: PetSpecies[];
   capacity: string;
   description: string;
+  // Só cuidador
+  kilometerRadius?: string;
+  experienceRange?: CareExperience | null;
 };
 
 export type HostSpaceErrors = {
   acceptedSizes?: string;
   acceptedSpecies?: string;
   capacity?: string;
+  kilometerRadius?: string;
+  experienceRange?: string;
   description?: string;
 };
 
@@ -37,11 +49,25 @@ export function validateHostSpace(values: HostSpaceValues): HostSpaceErrors {
     errors.acceptedSizes = 'Escolha ao menos um porte aceito.';
   }
 
-  const capacity = values.capacity.trim();
-  if (capacity === '') {
-    errors.capacity = 'Informe quantos pets você recebe ao mesmo tempo.';
-  } else if (!/^\d+$/.test(capacity) || Number(capacity) < 1 || Number(capacity) > CAPACITY_MAX) {
-    errors.capacity = `Informe um número de 1 a ${CAPACITY_MAX}.`;
+  if (isCareKind(values.providerType ?? 'hotel')) {
+    // Cuidador: raio de atendimento e experiência no lugar da capacidade (o back-end exige os dois)
+    const radiusText = (values.kilometerRadius ?? '').trim();
+    const radius = parseKilometerRadius(radiusText);
+    if (radiusText === '') {
+      errors.kilometerRadius = 'Informe o raio de atendimento em km.';
+    } else if (radius === null || radius <= 0 || radius > KILOMETER_RADIUS_MAX) {
+      errors.kilometerRadius = 'Informe um raio maior que 0, até 9999,99 km, com até 2 casas decimais.';
+    }
+    if (!values.experienceRange) {
+      errors.experienceRange = 'Escolha a sua experiência com pets.';
+    }
+  } else {
+    const capacity = values.capacity.trim();
+    if (capacity === '') {
+      errors.capacity = 'Informe quantos pets você recebe ao mesmo tempo.';
+    } else if (!/^\d+$/.test(capacity) || Number(capacity) < 1 || Number(capacity) > CAPACITY_MAX) {
+      errors.capacity = `Informe um número de 1 a ${CAPACITY_MAX}.`;
+    }
   }
 
   const length = values.description.trim().length;
@@ -123,8 +149,9 @@ export type HostDocumentsValues = {
   cpfCnpj: string;
   // O servidor já guarda um CPF ou CNPJ deste cadastro
   hasSavedCpfCnpj: boolean;
-  // Tipos de documento que já existem (escolhidos agora ou enviados antes)
-  hasDocument: Record<HostDocumentType, boolean>;
+  // Tipos de documento que já existem (escolhidos agora ou enviados antes).
+  // A qualificação do cuidador é opcional no back-end: não entra na conferência
+  hasDocument: Record<Exclude<HostDocumentType, 'qualification'>, boolean>;
 };
 
 export type HostDocumentsErrors = {
@@ -132,6 +159,7 @@ export type HostDocumentsErrors = {
   identity?: string;
   proof_of_address?: string;
   cnpj_card?: string;
+  qualification?: string;
 };
 
 export function validateHostDocuments(values: HostDocumentsValues): HostDocumentsErrors {

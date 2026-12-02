@@ -11,6 +11,7 @@ import { Icon, IconName } from '../components/Icon';
 import { ProfileMenuItem } from '../components/ProfileMenuItem';
 import { SearchFilters, SearchModal } from '../components/SearchModal';
 import { StatusPill } from '../components/StatusPill';
+import { isCareKind, PROVIDER_LABELS } from '../constants/hostRegistration';
 import { theme } from '../constants/theme';
 import { useHostRegistration } from '../context/HostRegistrationContext';
 import { usePets } from '../context/PetsContext';
@@ -44,6 +45,9 @@ const HOST_ACTIONS = {
   pending: 'Acompanhar análise',
   rejected: 'Ver resultado da análise',
 };
+
+// Cuidador aprovado ainda não tem painel: o botão abre a situação do cadastro
+const CARE_ACTIONS = { ...HOST_ACTIONS, approved: 'Ver cadastro' };
 
 export default function PerfilScreen() {
   const { currentUser, logout } = useSession();
@@ -82,7 +86,7 @@ export default function PerfilScreen() {
     if (host.status !== 'ready') return;
     const { profile } = host;
     if (profile?.validationStatus === 'approved') {
-      router.push('/anfitriao');
+      router.push(isCareKind(profile.providerType) ? '/cadastro-host/analise' : '/anfitriao');
       return;
     }
     if (!profile) {
@@ -92,6 +96,13 @@ export default function PerfilScreen() {
     }
     if (profile.validationStatus === 'draft') update(profileToRegistration(profile));
     resumeRoutes(profile).forEach((route) => router.push(route));
+  }
+
+  // Cadastro novo de Pet Sitter ou Pet Walker: começa pela escolha do tipo (#635)
+  function openCareRegistration() {
+    if (host.status !== 'ready' || host.profile) return;
+    reset();
+    router.push('/cadastro-host/tipo');
   }
 
   return (
@@ -133,25 +144,45 @@ export default function PerfilScreen() {
         </View>
 
         {host.status === 'loading' ? (
-          <ActivityIndicator accessibilityLabel="Consultando cadastro de anfitrião" color={theme.colors.button} />
+          <ActivityIndicator accessibilityLabel="Consultando cadastro de prestador" color={theme.colors.button} />
         ) : null}
         {host.status === 'error' ? (
           <View style={styles.card}>
-            <Text style={styles.cardSubtitle}>Não foi possível consultar o cadastro de anfitrião.</Text>
+            <Text style={styles.cardSubtitle}>Não foi possível consultar o seu cadastro de prestador.</Text>
             <Button onPress={retry} title="Tentar novamente" />
           </View>
         ) : null}
-        {host.status === 'ready' && !host.profile ? <HostInviteCard onPress={openHostRegistration} /> : null}
+        {/* Sem cadastro de prestador: os dois convites. A conta só pode ter um tipo (o back-end não troca) */}
+        {host.status === 'ready' && !host.profile ? (
+          <>
+            <HostInviteCard onPress={openHostRegistration} />
+            <HostInviteCard
+              buttonTitle="Quero ser Pet Sitter ou Pet Walker"
+              icon="directions_walk"
+              onPress={openCareRegistration}
+              subtitle="Faça visitas ou passeios com os pets de outros tutores."
+              title="Seja um cuidador"
+            />
+          </>
+        ) : null}
         {host.status === 'ready' && host.profile ? (
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <View style={styles.texts}>
                 <Text style={styles.cardTitle}>
-                  {host.profile.validationStatus === 'approved' ? 'Painel do Anfitrião' : 'Cadastro de Anfitrião'}
+                  {isCareKind(host.profile.providerType)
+                    ? `Cadastro de ${PROVIDER_LABELS[host.profile.providerType]}`
+                    : host.profile.validationStatus === 'approved'
+                      ? 'Painel do Anfitrião'
+                      : 'Cadastro de Anfitrião'}
                 </Text>
               </View>
             </View>
-            <Button icon="arrow_forward" onPress={openHostRegistration} title={HOST_ACTIONS[host.profile.validationStatus]} />
+            <Button
+              icon="arrow_forward"
+              onPress={openHostRegistration}
+              title={(isCareKind(host.profile.providerType) ? CARE_ACTIONS : HOST_ACTIONS)[host.profile.validationStatus]}
+            />
           </View>
         ) : null}
 

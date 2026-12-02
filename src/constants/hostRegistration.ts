@@ -53,13 +53,48 @@ export const PET_SPECIES_OPTIONS: { value: PetSpecies; label: string }[] = [
 // Quantos pets o Host recebe ao mesmo tempo (limite do back-end)
 export const CAPACITY_MAX = 1000;
 
-// Documentos do cadastro: mesmos tipos do back-end (provider_documents.type)
-export type HostDocumentType = 'identity' | 'proof_of_address' | 'cnpj_card';
+// Tipo do prestador do cadastro (#635). Hotel é o Host; Pet Sitter e Pet Walker são cuidadores.
+// Mesmos valores do back-end (providers.provider_type)
+export type ProviderKind = 'hotel' | 'pet_sitter' | 'pet_walker';
+export type CareKind = Exclude<ProviderKind, 'hotel'>;
+
+export function isCareKind(kind: string): kind is CareKind {
+  return kind === 'pet_sitter' || kind === 'pet_walker';
+}
+
+// Nome do papel nos textos das telas
+export const PROVIDER_LABELS: Record<ProviderKind, string> = {
+  hotel: 'Anfitrião',
+  pet_sitter: 'Pet Sitter',
+  pet_walker: 'Pet Walker',
+};
+
+// Escolha do início do cadastro de cuidador
+export const CARE_KIND_OPTIONS: { value: CareKind; label: string; hint: string }[] = [
+  { value: 'pet_sitter', label: 'Pet Sitter', hint: 'Visitas na casa do tutor' },
+  { value: 'pet_walker', label: 'Pet Walker', hint: 'Passeios com o pet' },
+];
+
+// Experiência do cuidador: mesmos valores do back-end (experienceRange)
+export type CareExperience = 'lt_1' | '1_3' | 'gt_3';
+export const CARE_EXPERIENCES: { value: CareExperience; label: string }[] = [
+  { value: 'lt_1', label: '< 1 ano' },
+  { value: '1_3', label: '1 a 3 anos' },
+  { value: 'gt_3', label: '+ 3 anos' },
+];
+
+// Raio de atendimento do cuidador, em km (limite do back-end: maior que 0, até 9999,99)
+export const KILOMETER_RADIUS_MAX = 9999.99;
+
+// Documentos do cadastro: mesmos tipos do back-end (provider_documents.type).
+// A qualificação só existe para Pet Sitter e Pet Walker, e é opcional
+export type HostDocumentType = 'identity' | 'proof_of_address' | 'cnpj_card' | 'qualification';
 
 export const DOCUMENT_LABELS: Record<HostDocumentType, string> = {
   identity: 'Documento de identidade (RG ou CNH)',
   proof_of_address: 'Comprovante de endereço',
   cnpj_card: 'Cartão CNPJ',
+  qualification: 'Certificado de qualificação (opcional)',
 };
 
 // PDF, JPEG ou PNG, até 10 MB (limite do back-end)

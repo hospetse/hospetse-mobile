@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 
 import { useSession } from '../context/SessionContext';
 import { SessionExpiredError } from '../services/api';
-import { getHostProfile, HostProfile } from '../services/host-registration';
+import { getProviderProfile, HostProfile } from '../services/host-registration';
 
 type HostProfileResult =
   | { status: 'ready'; profile: HostProfile | null }
@@ -20,7 +20,8 @@ export function useHostProfile() {
 
     let active = true;
     setResult(null);
-    getHostProfile()
+    // Host (/me/host) ou cuidador (/me/provider): a conta tem no máximo um cadastro de prestador
+    getProviderProfile()
       .then((profile) => {
         if (active) setResult({ userId, attempt, value: { status: 'ready', profile } });
       })

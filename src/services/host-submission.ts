@@ -64,9 +64,10 @@ export async function submitHostRegistration({
     const onProgress = (percent: number) =>
       callbacks.onItem(item.key, { status: 'uploading', percent });
     try {
+      // Arquivos vão para as rotas do tipo do cadastro (/me/host ou /me/provider)
       const sent = item.documentType
-        ? await uploadHostDocument(item.documentType, item.file, onProgress)
-        : await uploadHostPhoto(item.file, onProgress);
+        ? await uploadHostDocument(item.documentType, item.file, onProgress, draft.providerType)
+        : await uploadHostPhoto(item.file, onProgress, draft.providerType);
       callbacks.onUploaded(doneKey, sent.id);
       callbacks.onItem(item.key, { status: 'done', percent: 100 });
     } catch (error) {
@@ -77,7 +78,7 @@ export async function submitHostRegistration({
 
   callbacks.onStage('submit');
   try {
-    await submitHostProfile();
+    await submitHostProfile(draft.providerType);
   } catch (error) {
     return { ok: false, stage: 'submit', error: toHostError(error) };
   }

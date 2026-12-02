@@ -98,7 +98,7 @@ describe('Registro da rotina diária pelo Host', () => {
       activities: 'Brincou no quintal',
       feeding: 'Comeu tudo',
       behavior: 'Calmo',
-    });
+    }, undefined);
     // Fechado mostra só a hora; ao tocar, abre com as partes
     expect(screen.queryByText('Brincou no quintal')).not.toBeOnTheScreen();
     await user.press(screen.getByRole('button', { name: /^Registro das / }));

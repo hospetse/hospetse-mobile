@@ -21,7 +21,6 @@ Lista viva. Mova os itens entre as seções conforme o estado real, e apague da 
 - **Integração real da #552:** substituir o transporte simulado pela WebSocket autenticada da TSK-01 do backend; não alterar o backend nesta etapa.
 - **Integração real da #549:** substituir o histórico simulado pela API de conversas da TSK-02 do backend; não alterar o backend nesta etapa.
 - **Integração real da #565:** substituir o contrato simulado pela API da TSK-01 do backend quando publicada; não alterar o backend nesta etapa.
-- **Tela de Reservas do Tutor** ("Ver minhas reservas"): PBI #199 (HSP-PBI-046), sem task. O back-end ainda não tem a lista de reservas do Tutor.
 - **Conclusão do perfil** (HSP-PBI-002): "Completar Cadastro" só fecha o aviso.
 - **Serviços adicionais e horários de entrada e saída** na API (DT-23).
 - **Texto da "Garantia Veterinária Hospetse"** no modal de rotina: é de exemplo, confirmar com a PO.
@@ -38,7 +37,7 @@ Lista viva. Mova os itens entre as seções conforme o estado real, e apague da 
 - Itens da #472: testes próprios da Home (os estados de carregamento, vazio e erro já existem); navegação de "ver mais" e sino.
 - Fora dessas tasks: recuperar senha, textos de erro do design, ícone do `ErrorModal` em SVG e ESLint.
 
-- **Cuidador aprovado (#635):** falta a tela de disponibilidade (`PUT /api/v1/me/provider/availability`: cidade, bairros, horários, preço e duração do passeio). Sem ela, o Pet Sitter ou Pet Walker aprovado não aparece na busca. Também falta validar o cadastro no Expo Go contra a API (DT-53).
+- **Cuidador aprovado (#635):** falta a tela de disponibilidade (`PUT /api/v1/me/provider/availability`: cidade, bairros, horários, preço e duração do passeio). Sem ela, o Pet Sitter ou Pet Walker aprovado não aparece na busca. Também falta validar o cadastro no Expo Go contra a API (DT-54).
 
 ## Bloqueado ou dependente
 - **Login, busca e detalhe na web:** tokens ficam somente em memória durante a aba (DT-24). Atualizar a página encerra a sessão. Falta validar o fluxo completo contra as APIs publicadas.

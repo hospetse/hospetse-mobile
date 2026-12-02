@@ -2,7 +2,6 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import NotificationsScreen from '../src/app/notificacoes';
 import { listMyNotifications } from '../src/services/notifications';
-import { listMyReservations } from '../src/services/tutorReservations';
 
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
@@ -20,12 +19,7 @@ jest.mock('expo-blur', () => ({
 jest.mock('../src/services/notifications', () => ({
   listMyNotifications: jest.fn(),
 }));
-jest.mock('../src/services/tutorReservations', () => ({
-  listMyReservations: jest.fn(),
-}));
-
 const mockedList = listMyNotifications as jest.Mock;
-const mockedReservations = listMyReservations as jest.Mock;
 const mockedParams = useLocalSearchParams as jest.Mock;
 
 function page(items: unknown[]) {
@@ -36,7 +30,6 @@ describe('Notificações', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockedParams.mockReturnValue({});
-    mockedReservations.mockResolvedValue(page([]));
   });
 
   test('mostra as notificações e abre a contratação relacionada', async () => {
@@ -69,7 +62,7 @@ describe('Notificações', () => {
     });
   });
 
-  test('abre a conversa do Tutor com o host da contratação', async () => {
+  test('abre a conversa do Tutor direto pelo id da conversa', async () => {
     mockedList.mockResolvedValue(page([{
       id: 'notification-message',
       type: 'new_message',
@@ -77,15 +70,14 @@ describe('Notificações', () => {
       read: false,
       createdAt: '2026-11-28T14:30:00.000Z',
     }]));
-    mockedReservations.mockResolvedValue(page([{ id: 'conversation-1', hostId: 'host-1' }]));
 
     const view = await render(<NotificationsScreen />);
     fireEvent.press(await view.findByRole('button', { name: /Nova mensagem/ }));
 
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith({
+    expect(router.push).toHaveBeenCalledWith({
       pathname: '/chat/[id]',
-      params: { id: 'host-1', conversationId: 'conversation-1', role: 'tutor' },
-    }));
+      params: { id: 'conversation', conversationId: 'conversation-1', role: 'tutor' },
+    });
   });
 
   test('abre notificações de contratação do Host na fila do Host', async () => {
@@ -119,25 +111,8 @@ describe('Notificações', () => {
 
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/chat/[id]',
-      params: { id: 'host-current', conversationId: 'conversation-1', role: 'host' },
+      params: { id: 'conversation', conversationId: 'conversation-1', role: 'host' },
     });
-  });
-
-  test('mostra erro quando não consegue resolver a conversa do Tutor', async () => {
-    mockedList.mockResolvedValue(page([{
-      id: 'notification-message',
-      type: 'new_message',
-      reference: { type: 'conversation', id: 'conversation-1' },
-      read: false,
-      createdAt: '2026-11-28T14:30:00.000Z',
-    }]));
-    mockedReservations.mockRejectedValue(new Error('network'));
-
-    const view = await render(<NotificationsScreen />);
-    fireEvent.press(await view.findByRole('button', { name: /Nova mensagem/ }));
-
-    expect(await view.findByText('Não foi possível abrir a conversa. Tente novamente.')).toBeTruthy();
-    expect(router.push).not.toHaveBeenCalled();
   });
 
   test('mostra o estado vazio quando não há notificações', async () => {

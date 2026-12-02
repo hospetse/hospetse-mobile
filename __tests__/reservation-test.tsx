@@ -174,6 +174,15 @@ describe('Tela de solicitação de hospedagem', () => {
     expect(router.dismissTo).toHaveBeenCalledWith('/home');
   });
 
+  test('"Ver minhas reservas" abre Minhas contratações depois do sucesso', async () => {
+    mockedPost.mockResolvedValue(created());
+    const user = await renderScreen({ petId: MAX_ID });
+    await user.press(submitButton());
+
+    await user.press(await screen.findByRole('button', { name: 'Ver minhas reservas' }));
+    expect(router.replace).toHaveBeenCalledWith('/minhas-contratacoes');
+  });
+
   test('toque duplo envia uma vez só', async () => {
     let finish: (value: unknown) => void = () => {};
     mockedPost.mockReturnValue(new Promise((resolve) => (finish = resolve)));

@@ -3,9 +3,12 @@ import axios from 'axios';
 import { SAMPLE_ACCEPTED_STAYS } from '../constants/sampleHostStays';
 import { backendApi } from './api';
 
+// Estados que a tela Reservas do Host lista: pendente, aceita esperando o pagamento do Tutor e confirmada (paga)
+export type HostReservationListStatus = 'requested' | 'awaiting_payment' | 'accepted';
+
 export type HostPendingReservation = {
   id: string;
-  status: 'requested';
+  status: HostReservationListStatus;
   serviceId: string;
   startDate: string;
   endDate: string | null;
@@ -38,14 +41,29 @@ export type HostDecision = {
   rejectionReason: string | null;
 };
 
-// Solicitações recebidas pelo Host. O Host vem do token, nunca de um id enviado pelo app.
+// Reservas do Host por estado (pendentes por padrão). O Host vem do token, nunca de um id enviado pelo app.
 export async function listPendingHostReservations(
   page = 1,
   pageSize = 20,
+  status: HostReservationListStatus = 'requested',
 ): Promise<HostPendingReservationsPage> {
   const { data } = await backendApi.get<HostPendingReservationsPage>('/api/v1/me/host/reservations', {
-    params: { status: 'requested', page, pageSize },
+    params: { status, page, pageSize },
   });
+  return data;
+}
+
+export type CareReservation = {
+  id: string;
+  tutor: { name: string };
+  pet: { name: string };
+  startsAt: string;
+  neighborhood: string | null;
+  totalValue: number;
+};
+
+export async function listPendingCareReservations(): Promise<{ items: CareReservation[]; total: number }> {
+  const { data } = await backendApi.get<{ items: CareReservation[]; total: number }>('/api/v1/providers/me/requests');
   return data;
 }
 

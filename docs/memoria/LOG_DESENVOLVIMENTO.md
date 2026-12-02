@@ -653,10 +653,27 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Problema:** no logout, o `SessionContext` zera o `currentUser` antes do `router.replace('/')`, e a Home e os resultados mostravam por um instante o `SAMPLE_USER` ("Murilo Barbosa", a foto do pravatar e "Em Maringá"). O mesmo acontecia em qualquer momento sem usuário na sessão.
 - **O que mudou:** o `SAMPLE_USER` saiu de `src/constants/sampleData.ts`. Sem usuário, o nome fica vazio. O `UserHeader` aceita `avatarUri` e `city` nulos: sem foto mostra o ícone de pessoa, e sem cidade a linha não aparece. A Home e os resultados passam `null` nos dois, porque o `/me` ainda não manda foto nem cidade.
 - **Verificação:** Home e resultados sem usuário e o Sair da Home verificados com um teste temporário, removido depois; `npx tsc --noEmit` e a suíte completa (43 suítes, 341 testes) passaram. Falta conferir no app.
+
+## 2026-11-30: Alternância de papel na aba Reservas
+
+- A aba exibe Tutor, Anfitrião, Pet Sitter ou Pet Walker conforme o perfil. O seletor fica disponível para prestadores aprovados com perfil de Tutor completo. A fila de Pet Sitter e Pet Walker usa o endpoint de solicitações do cuidador.
+- A vista Tutor mostra um indicador durante a consulta e oferece nova tentativa quando a lista falha. TypeScript e 40 testes focados em reservas e notificações passaram. A conferência em aparelho ficou pendente.
+
+## 2026-12-01: Conversa real pela API e pelo WebSocket (Bug #629)
+- **Branch:** `fix/629-chat-no-mobile-e-simulado-e-nao-usa-o-websocket`, criada da branch da #623 (precisa do id real da contratação), com a `develop` integrada; mesmo nome no back-end.
+- **Arquivos:** criados `src/services/conversations.ts`, `src/services/chatSocket.ts` e `__tests__/chat-socket-test.ts`; alterados `src/app/chat/[id].tsx`, `src/components/ChatBubble.tsx` (quem vê fica à direita, selo "Tutor"), `src/components/ChatInput.tsx` (sem anexo e áudio), `src/app/host/[id].tsx`, `src/app/minhas-contratacoes.tsx`, `src/app/reservas.tsx` e `src/app/notificacoes.tsx`; removidos `src/services/tutorMessaging.ts`, `src/services/tutorConversations.ts` e o teste do mock.
+- **Junto:** "Ver minhas reservas" do sucesso da solicitação de hospedagem não fazia nada; abre Minhas contratações. Saíram `src/constants/sampleChat.ts`, `src/components/BookingInterest.tsx` e o teste do chat antes da reserva. A tela `/reservas` do Host ganhou "Aguardando pagamento" e "Confirmadas" (`hostReservations.ts`, `HostRequestCard.tsx` com o rótulo do estado).
+- **Back-end:** conversa, histórico e `joined` devolvem `role` (PR do back-end da #629).
+- **Decisões:** DT-53.
+- **Verificação:** `npx tsc --noEmit` passou; 349 testes Jest passaram. No Railway: WebSocket validado por script (401 sem token, `NOT_JOINED`, `NOT_FOUND` para quem não participa, entrega em tempo real ao outro participante, reenvio com o mesmo `clientId` sem duplicar). Nos simuladores iOS: Host e Tutor trocando mensagens nos dois sentidos, com histórico ao reabrir.
+- **Problemas e soluções:** o Host que abria a conversa pela notificação aparecia como Tutor, porque o papel vinha do parâmetro da rota; o back-end passou a devolver o papel.
+- **Ficou pendente:** o lado certo pela notificação depende do back-end da #629 no Railway. Queda de conexão, 4001 e notificação abrindo a conversa só por teste automatizado.
+- **Commits / PR:** ver o PR da #629.
+
 ## 2026-12-01: Cadastro de Pet Sitter e Pet Walker no Mobile (#635)
 - **Branch:** `feature/635-implementar-o-cadastro-de-pet-sitter-e-pet-walker-no-mobile-reaproveitando-o-cadastro-do-host`, criada da `develop` (`7ff80e0`).
 - **Arquivos:** criados `src/app/cadastro-host/tipo.tsx` e `__tests__/care-registration-test.tsx`. Alterados as telas `cadastro-host/index.tsx`, `fotos.tsx` e `analise.tsx`, `perfil.tsx` e `anfitriao.tsx`; `HostRegistrationContext`, `constants/hostRegistration`, `services/host-registration` e `host-submission`, `hooks/useHostProfile`, `utils/hostRegistrationMapping`, `validateHostRegistration` e `hostServerErrors`; `HostFormHeader` e `HostInviteCard`. Nos testes do Host mudou uma asserção (o GET `/me/provider` depois do 404 de `/me/host`), e o teste de pets ganhou o mock de `getProviderProfile`.
 - **O que mudou:** o Perfil convida a ser Pet Sitter ou Pet Walker, a escolha do tipo abre as mesmas etapas do Host, e o rascunho, as fotos, os documentos (com a qualificação opcional) e a submissão vão para `/api/v1/me/provider`. Os erros do servidor, incluindo `kilometerRadius`, aparecem nos campos, na etapa certa.
-- **Decisões:** DT-53.
+- **Decisões:** DT-54.
 - **Verificação:** `npx tsc --noEmit`, a suíte Jest completa (44 suítes, 360 testes; 19 novos do cuidador) e `npx expo export --platform web` passaram. Um revisor conferiu os critérios de aceite contra o contrato do back-end. Não testado contra a API real nem no Expo Go.
-- **Commits / PR:** nenhum commit ainda.
+- **Commits / PR:** PR !174.

@@ -2,32 +2,43 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { theme } from '../constants/theme';
 import { Button } from './Button';
-import { Icon } from './Icon';
+import { Icon, IconName } from './Icon';
 
 type HostInviteCardProps = {
   onPress: () => void;
   // Enquanto o cadastro em andamento é buscado no servidor
   loading?: boolean;
+  // Textos e ícone do convite. Sem eles, é o convite do Host
+  icon?: IconName;
+  title?: string;
+  subtitle?: string;
+  buttonTitle?: string;
 };
 
-// Convite do Perfil para quem quer receber pets: é a entrada do cadastro de Host (#326)
-export function HostInviteCard({ onPress, loading = false }: HostInviteCardProps) {
+// Convite do Perfil para virar prestador: entrada do cadastro de Host (#326) e,
+// com outros textos, do cadastro de Pet Sitter ou Pet Walker (#635)
+export function HostInviteCard({
+  onPress,
+  loading = false,
+  icon = 'add_home_work',
+  title = 'Seja um Host',
+  subtitle = 'Cadastre sua casa ou hotel e receba pets de outros tutores.',
+  buttonTitle = 'Quero ser Host',
+}: HostInviteCardProps) {
   return (
     <View style={styles.card}>
       <View style={styles.header}>
         <View style={styles.iconBox}>
-          <Icon color={theme.colors.button} name="add_home_work" size={theme.icon.large} />
+          <Icon color={theme.colors.button} name={icon} size={theme.icon.large} />
         </View>
         <View style={styles.texts}>
           <Text accessibilityRole="header" style={styles.title}>
-            Seja um Host
+            {title}
           </Text>
-          <Text style={styles.subtitle}>
-            Cadastre sua casa ou hotel e receba pets de outros tutores.
-          </Text>
+          <Text style={styles.subtitle}>{subtitle}</Text>
         </View>
       </View>
-      <Button icon="arrow_forward" loading={loading} onPress={onPress} title="Quero ser Host" />
+      <Button icon="arrow_forward" loading={loading} onPress={onPress} title={buttonTitle} />
     </View>
   );
 }

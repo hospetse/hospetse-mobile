@@ -1,21 +1,29 @@
 import { createContext, ReactNode, useCallback, useContext, useState } from 'react';
 
 import type {
+  CareExperience,
   HostDocumentType,
   LocalFile,
   PetSpecies,
+  ProviderKind,
   RoomKey,
 } from '../constants/hostRegistration';
 import type { PetSize } from '../constants/search';
 import { useSession } from './SessionContext';
 
-// Tudo o que o Host preenche nas etapas do cadastro (#326)
+// Tudo o que o prestador preenche nas etapas do cadastro: Host (#326), Pet Sitter ou Pet Walker (#635)
 export type HostRegistrationData = {
-  // Etapa 1: o espaço
+  // Escolhido no início. Depois do primeiro rascunho, o back-end não deixa trocar
+  providerType: ProviderKind;
+  // Etapa 1: o espaço (Host) ou o atendimento (cuidador)
   acceptedSizes: PetSize[];
   acceptedSpecies: PetSpecies[];
-  // Texto digitado; vira número no envio
+  // Só Host. Texto digitado; vira número no envio
   capacity: string;
+  // Só cuidador. Texto digitado (aceita vírgula); vira número no envio
+  kilometerRadius: string;
+  experienceRange: CareExperience | null;
+  administersMedication: boolean;
   description: string;
   // Etapa 2: fotos, localização e documentos
   coverPhoto: string | null;
@@ -46,9 +54,13 @@ export type HostRegistrationData = {
 };
 
 export const EMPTY_HOST_REGISTRATION: HostRegistrationData = {
+  providerType: 'hotel',
   acceptedSizes: [],
   acceptedSpecies: [],
   capacity: '',
+  kilometerRadius: '',
+  experienceRange: null,
+  administersMedication: false,
   description: '',
   coverPhoto: null,
   roomPhotos: {},

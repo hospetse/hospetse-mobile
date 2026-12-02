@@ -145,7 +145,10 @@ export default function HostPanelScreen() {
       </SafeAreaView>
     );
   }
-  if (!state.profile || state.profile.validationStatus === 'draft') return <Redirect href="/perfil" />;
+  // O painel é do Host: cuidador (Pet Sitter ou Pet Walker) volta ao Perfil
+  if (!state.profile || state.profile.validationStatus === 'draft' || state.profile.providerType !== 'hotel') {
+    return <Redirect href="/perfil" />;
+  }
   if (state.profile.validationStatus !== 'approved') return <Redirect href="/cadastro-host/analise" />;
 
   return (

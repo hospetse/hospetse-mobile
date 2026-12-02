@@ -669,3 +669,11 @@ Trabalho de outra pessoa do time, registrado aqui só como contexto. Os detalhes
 - **Problemas e soluções:** o Host que abria a conversa pela notificação aparecia como Tutor, porque o papel vinha do parâmetro da rota; o back-end passou a devolver o papel.
 - **Ficou pendente:** o lado certo pela notificação depende do back-end da #629 no Railway. Queda de conexão, 4001 e notificação abrindo a conversa só por teste automatizado.
 - **Commits / PR:** ver o PR da #629.
+
+## 2026-12-01: Cadastro de Pet Sitter e Pet Walker no Mobile (#635)
+- **Branch:** `feature/635-implementar-o-cadastro-de-pet-sitter-e-pet-walker-no-mobile-reaproveitando-o-cadastro-do-host`, criada da `develop` (`7ff80e0`).
+- **Arquivos:** criados `src/app/cadastro-host/tipo.tsx` e `__tests__/care-registration-test.tsx`. Alterados as telas `cadastro-host/index.tsx`, `fotos.tsx` e `analise.tsx`, `perfil.tsx` e `anfitriao.tsx`; `HostRegistrationContext`, `constants/hostRegistration`, `services/host-registration` e `host-submission`, `hooks/useHostProfile`, `utils/hostRegistrationMapping`, `validateHostRegistration` e `hostServerErrors`; `HostFormHeader` e `HostInviteCard`. Nos testes do Host mudou uma asserção (o GET `/me/provider` depois do 404 de `/me/host`), e o teste de pets ganhou o mock de `getProviderProfile`.
+- **O que mudou:** o Perfil convida a ser Pet Sitter ou Pet Walker, a escolha do tipo abre as mesmas etapas do Host, e o rascunho, as fotos, os documentos (com a qualificação opcional) e a submissão vão para `/api/v1/me/provider`. Os erros do servidor, incluindo `kilometerRadius`, aparecem nos campos, na etapa certa.
+- **Decisões:** DT-54.
+- **Verificação:** `npx tsc --noEmit`, a suíte Jest completa (44 suítes, 360 testes; 19 novos do cuidador) e `npx expo export --platform web` passaram. Um revisor conferiu os critérios de aceite contra o contrato do back-end. Não testado contra a API real nem no Expo Go.
+- **Commits / PR:** PR !174.

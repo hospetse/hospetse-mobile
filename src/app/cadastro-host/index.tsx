@@ -23,10 +23,12 @@ import { OptionCard } from '../../components/OptionCard';
 import { SwitchRow } from '../../components/SwitchRow';
 import {
   CAPACITY_MAX,
+  CARE_EXPERIENCES,
   DESCRIPTION_MAX,
   DESCRIPTION_MIN,
   EXPERIENCES,
   Experience,
+  isCareKind,
   PET_SPECIES_OPTIONS,
   PetSpecies,
   SIZE_HINTS,
@@ -53,11 +55,14 @@ type Problem = {
 
 // Etapa 1 do cadastro de Host (#326): estrutura do espaço, espécies e portes aceitos, capacidade,
 // experiência e apresentação. Ao avançar, o rascunho é salvo no back-end.
+// Pet Sitter e Pet Walker (#635) usam a mesma tela: no lugar do espaço e da capacidade entram o raio
+// de atendimento, a experiência e se administra medicamentos, que o back-end exige para cuidador.
 // Estrutura, outros pets, experiência e os dois interruptores são só visuais (estado local): o
 // contrato ainda não os recebe, então não vão para o back-end nem entram no rascunho retomável (#326)
 export default function HostSpaceScreen() {
   const { data, update, clearServerError } = useHostRegistration();
   const { currentUser } = useSession();
+  const isCare = isCareKind(data.providerType);
   const [errors, setErrors] = useState<HostSpaceErrors>({});
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -72,6 +77,7 @@ export default function HostSpaceScreen() {
 
   const scrollRef = useRef<ScrollViewInstance>(null);
   const capacityRef = useRef<TextInputInstance>(null);
+  const radiusRef = useRef<TextInputInstance>(null);
   const descriptionRef = useRef<TextInputInstance>(null);
   // Posição das seções de espécies e portes na tela, para rolar até elas quando faltar escolher
   const choicesY = useRef(0);
@@ -107,6 +113,8 @@ export default function HostSpaceScreen() {
       scrollRef.current?.scrollTo({ y: choicesY.current, animated: true });
     } else if (fields.capacity) {
       capacityRef.current?.focus();
+    } else if (fields.kilometerRadius) {
+      radiusRef.current?.focus();
     } else if (fields.description) {
       descriptionRef.current?.focus();
     }
@@ -120,9 +128,12 @@ export default function HostSpaceScreen() {
 
     // Confere tudo de uma vez, para a tela mostrar todos os erros juntos
     const formErrors = validateHostSpace({
+      providerType: data.providerType,
       acceptedSizes: data.acceptedSizes,
       acceptedSpecies: data.acceptedSpecies,
       capacity: data.capacity,
+      kilometerRadius: data.kilometerRadius,
+      experienceRange: data.experienceRange,
       description: data.description,
     });
     setErrors(formErrors);
@@ -155,6 +166,13 @@ export default function HostSpaceScreen() {
         router.replace('/cadastro-host/analise');
         return;
       }
+      if (hostError.kind === 'type-conflict') {
+        setProblem({
+          title: 'Cadastro de outro tipo',
+          message: 'Sua conta já tem um cadastro de prestador de outro tipo. Volte ao Perfil para continuar o que você começou.',
+        });
+        return;
+      }
       if (hostError.kind === 'fields') {
         const serverErrors = toFieldErrors(hostError.details);
         if (Object.keys(serverErrors).length > 0) {
@@ -183,41 +201,48 @@ export default function HostSpaceScreen() {
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
       >
-        <HostFormHeader onBack={() => router.back()} />
+        <HostFormHeader onBack={() => router.back()} providerType={data.providerType} />
 
-        <Text style={styles.sectionTitle}>Estrutura do espaço</Text>
-        <View style={styles.optionsRow}>
-          {SPACE_STRUCTURES.map((item) => (
-            <OptionCard
-              key={item.value}
-              label={item.label}
-              onPress={() => setStructure(item.value)}
-              selected={structure === item.value}
-            />
-          ))}
-        </View>
+        {/* Estrutura e outros pets falam do espaço do Host: o cuidador atende na casa do tutor */}
+        {isCare ? null : (
+          <>
+            <Text style={styles.sectionTitle}>Estrutura do espaço</Text>
+            <View style={styles.optionsRow}>
+              {SPACE_STRUCTURES.map((item) => (
+                <OptionCard
+                  key={item.value}
+                  label={item.label}
+                  onPress={() => setStructure(item.value)}
+                  selected={structure === item.value}
+                />
+              ))}
+            </View>
 
-        <TouchableOpacity
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: hasOtherPets }}
-          hitSlop={theme.spacing.medium}
-          onPress={() => setHasOtherPets((current) => !current)}
-          style={styles.checkRow}
-        >
-          <View style={[styles.checkbox, hasOtherPets ? styles.checkboxChecked : null]}>
-            {hasOtherPets ? (
-              <Icon color={theme.colors.white} name="check" size={theme.icon.small} />
-            ) : null}
-          </View>
-          <Text style={styles.checkLabel}>Há outros pets na residência</Text>
-        </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: hasOtherPets }}
+              hitSlop={theme.spacing.medium}
+              onPress={() => setHasOtherPets((current) => !current)}
+              style={styles.checkRow}
+            >
+              <View style={[styles.checkbox, hasOtherPets ? styles.checkboxChecked : null]}>
+                {hasOtherPets ? (
+                  <Icon color={theme.colors.white} name="check" size={theme.icon.small} />
+                ) : null}
+              </View>
+              <Text style={styles.checkLabel}>Há outros pets na residência</Text>
+            </TouchableOpacity>
+          </>
+        )}
 
         <View
           onLayout={(event) => {
             choicesY.current = event.nativeEvent.layout.y;
           }}
         >
-          <Text style={styles.sectionTitle}>Espécies aceitas em seu espaço</Text>
+          <Text style={styles.sectionTitle}>
+            {isCare ? 'Espécies que você atende' : 'Espécies aceitas em seu espaço'}
+          </Text>
           <View style={styles.optionsRow}>
             {PET_SPECIES_OPTIONS.map((item) => (
               <OptionCard
@@ -231,7 +256,9 @@ export default function HostSpaceScreen() {
           </View>
           <FieldError message={errorOf('acceptedSpecies')} />
 
-          <Text style={styles.sectionTitle}>Portes Aceitos em seu espaço</Text>
+          <Text style={styles.sectionTitle}>
+            {isCare ? 'Portes que você atende' : 'Portes Aceitos em seu espaço'}
+          </Text>
           <View style={styles.optionsRow}>
             {PET_SIZES.map((size) => (
               <OptionCard
@@ -247,49 +274,101 @@ export default function HostSpaceScreen() {
           <FieldError message={errorOf('acceptedSizes')} />
         </View>
 
-        <View style={styles.capacity}>
-          <FormField
-            error={errorOf('capacity')}
-            inputRef={capacityRef}
-            keyboardType="number-pad"
-            label="Quantos pets você recebe ao mesmo tempo?"
-            maxLength={String(CAPACITY_MAX).length}
-            onChangeText={(text) => {
-              update({ capacity: text.replace(/\D/g, '') });
-              clearError('capacity');
-            }}
-            placeholder="Ex.: 3"
-            value={data.capacity}
-          />
-        </View>
+        {isCare ? (
+          <>
+            {/* Cuidador: raio, experiência e medicação vão para o back-end (obrigatórios ao enviar) */}
+            <View style={styles.capacity}>
+              <FormField
+                error={errorOf('kilometerRadius')}
+                inputRef={radiusRef}
+                keyboardType="decimal-pad"
+                label="Raio de atendimento (km)"
+                maxLength={7}
+                onChangeText={(text) => {
+                  update({ kilometerRadius: text.replace(/[^\d,.]/g, '') });
+                  clearError('kilometerRadius');
+                }}
+                placeholder="Ex.: 5"
+                value={data.kilometerRadius}
+              />
+            </View>
 
-        <Text style={styles.sectionTitle}>Experiência prática com pets</Text>
-        <View style={styles.optionsRow}>
-          {EXPERIENCES.map((item) => (
-            <OptionCard
-              key={item.value}
-              label={item.label}
-              onPress={() => setExperience(item.value)}
-              selected={experience === item.value}
-            />
-          ))}
-        </View>
+            <Text style={styles.sectionTitle}>Experiência prática com pets</Text>
+            <View accessibilityRole="radiogroup" style={styles.optionsRow}>
+              {CARE_EXPERIENCES.map((item) => (
+                <OptionCard
+                  key={item.value}
+                  label={item.label}
+                  onPress={() => {
+                    update({ experienceRange: item.value });
+                    clearError('experienceRange');
+                  }}
+                  selected={data.experienceRange === item.value}
+                />
+              ))}
+            </View>
+            <FieldError message={errorOf('experienceRange')} />
 
-        <View style={styles.switchCard}>
-          <SwitchRow
-            description="Mais cuidados , rotinas calmas e atenção especial"
-            onValueChange={setAcceptsSenior}
-            title="Aceita animais idosos ou sob medicação?"
-            value={acceptsSenior}
-          />
-          <View style={styles.switchDivider} />
-          <SwitchRow
-            description="Requer mais atenção com marcação de território"
-            onValueChange={setAcceptsNeutered}
-            title="Aceita animais castrados?"
-            value={acceptsNeutered}
-          />
-        </View>
+            <View style={styles.switchCard}>
+              <SwitchRow
+                description="Você dá remédios aos pets, seguindo as instruções do tutor"
+                onValueChange={(value) => {
+                  update({ administersMedication: value });
+                  clearServerError('administersMedication');
+                }}
+                title="Administra medicamentos?"
+                value={data.administersMedication}
+              />
+            </View>
+            <FieldError message={data.serverErrors.administersMedication} />
+          </>
+        ) : (
+          <>
+            <View style={styles.capacity}>
+              <FormField
+                error={errorOf('capacity')}
+                inputRef={capacityRef}
+                keyboardType="number-pad"
+                label="Quantos pets você recebe ao mesmo tempo?"
+                maxLength={String(CAPACITY_MAX).length}
+                onChangeText={(text) => {
+                  update({ capacity: text.replace(/\D/g, '') });
+                  clearError('capacity');
+                }}
+                placeholder="Ex.: 3"
+                value={data.capacity}
+              />
+            </View>
+
+            <Text style={styles.sectionTitle}>Experiência prática com pets</Text>
+            <View style={styles.optionsRow}>
+              {EXPERIENCES.map((item) => (
+                <OptionCard
+                  key={item.value}
+                  label={item.label}
+                  onPress={() => setExperience(item.value)}
+                  selected={experience === item.value}
+                />
+              ))}
+            </View>
+
+            <View style={styles.switchCard}>
+              <SwitchRow
+                description="Mais cuidados , rotinas calmas e atenção especial"
+                onValueChange={setAcceptsSenior}
+                title="Aceita animais idosos ou sob medicação?"
+                value={acceptsSenior}
+              />
+              <View style={styles.switchDivider} />
+              <SwitchRow
+                description="Requer mais atenção com marcação de território"
+                onValueChange={setAcceptsNeutered}
+                title="Aceita animais castrados?"
+                value={acceptsNeutered}
+              />
+            </View>
+          </>
+        )}
 
         <View style={styles.descriptionHeader}>
           <Text style={styles.descriptionTitle}>Apresentação do Cuidador</Text>
@@ -305,7 +384,11 @@ export default function HostSpaceScreen() {
               update({ description: text });
               clearError('description');
             }}
-            placeholder="Conte um pouco sobre você, sua experiência com pets e como é a sua rotina dentro do seu espaço"
+            placeholder={
+              isCare
+                ? 'Conte um pouco sobre você, sua experiência com pets e como você cuida deles'
+                : 'Conte um pouco sobre você, sua experiência com pets e como é a sua rotina dentro do seu espaço'
+            }
             placeholderTextColor={theme.colors.placeholder}
             ref={descriptionRef}
             style={[styles.textArea, errorOf('description') ? styles.textAreaError : null]}

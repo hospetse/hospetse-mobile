@@ -28,6 +28,7 @@ import { ProgressRow, UploadProgressModal } from '../../components/UploadProgres
 import {
   DOCUMENT_LABELS,
   HostDocumentType,
+  isCareKind,
   ROOMS,
   RoomKey,
 } from '../../constants/hostRegistration';
@@ -87,6 +88,11 @@ function describeFailure(error: HostError): { message: string; canRetry: boolean
         message: 'O armazenamento de arquivos não respondeu. Tente de novo.',
         canRetry: true,
       };
+    case 'type-conflict':
+      return {
+        message: 'Sua conta já tem um cadastro de prestador de outro tipo. Volte ao Perfil para continuar o que você começou.',
+        canRetry: false,
+      };
     case 'network':
       return {
         message:
@@ -102,10 +108,13 @@ function describeFailure(error: HostError): { message: string; canRetry: boolean
 }
 
 // Etapa 2 do cadastro de Host (#326): fotos, localização, CPF ou CNPJ e documentos.
-// "Enviar para análise" salva o rascunho, sobe as fotos e os documentos e submete o cadastro
+// "Enviar para análise" salva o rascunho, sobe as fotos e os documentos e submete o cadastro.
+// Pet Sitter e Pet Walker (#635) usam a mesma tela, sem os cômodos, com a foto de apresentação
+// no lugar da foto do espaço e com o certificado de qualificação, que é opcional
 export default function HostPhotosScreen() {
   const { data, update, clearServerError, reset } = useHostRegistration();
   const { currentUser } = useSession();
+  const isCare = isCareKind(data.providerType);
   const [errors, setErrors] = useState<FormErrors>({});
   const [photoError, setPhotoError] = useState<string | undefined>();
   const [zipLoading, setZipLoading] = useState(false);
@@ -122,8 +131,13 @@ export default function HostPhotosScreen() {
   const locationY = useRef(0);
   const documentsY = useRef(0);
 
-  // Erro local (da validação) ou, se não houver, o que o servidor devolveu para o campo
-  const errorOf = (field: keyof FormErrors) => errors[field] ?? data.serverErrors[field];
+  // Erro local (da validação) ou, se não houver, o que o servidor devolveu para o campo.
+  // Para cuidador, a foto pedida pelo servidor é a de apresentação, não a do espaço
+  const errorOf = (field: keyof FormErrors) =>
+    errors[field] ??
+    (isCare && field === 'coverPhoto' && data.serverErrors.coverPhoto
+      ? 'Envie uma foto de apresentação.'
+      : data.serverErrors[field]);
 
   function clearError(field: keyof FormErrors) {
     if (errors[field]) {
@@ -250,7 +264,8 @@ export default function HostPhotosScreen() {
       fields.cpfCnpj ||
       fields.identity ||
       fields.proof_of_address ||
-      fields.cnpj_card
+      fields.cnpj_card ||
+      fields.qualification
     ) {
       scrollRef.current?.scrollTo({ y: documentsY.current, animated: true });
     }
@@ -406,6 +421,10 @@ export default function HostPhotosScreen() {
         },
       }),
     };
+    // Cuidador não tem espaço: a foto pedida é a de apresentação
+    if (isCare && formErrors.coverPhoto) {
+      formErrors.coverPhoto = 'Envie uma foto de apresentação.';
+    }
     setErrors(formErrors);
 
     if (hasHostErrors(formErrors)) {
@@ -427,9 +446,13 @@ export default function HostPhotosScreen() {
     needsCnpjCard(data.cpfCnpj) ||
     data.serverDocumentTypes.includes('cnpj_card') ||
     Boolean(errorOf('cnpj_card'));
-  const documentTypes: HostDocumentType[] = showCnpjCard
-    ? ['identity', 'proof_of_address', 'cnpj_card']
-    : ['identity', 'proof_of_address'];
+  const documentTypes: HostDocumentType[] = [
+    'identity',
+    'proof_of_address',
+    ...(showCnpjCard ? (['cnpj_card'] as const) : []),
+    // Qualificação: só cuidador, e opcional (o back-end aceita, mas não exige)
+    ...(isCare ? (['qualification'] as const) : []),
+  ];
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -439,9 +462,9 @@ export default function HostPhotosScreen() {
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
       >
-        <HostFormHeader onBack={() => router.back()} />
+        <HostFormHeader onBack={() => router.back()} providerType={data.providerType} />
 
-        <Text style={styles.sectionTitle}>Fotos do seu espaço</Text>
+        <Text style={styles.sectionTitle}>{isCare ? 'Sua foto' : 'Fotos do seu espaço'}</Text>
         <View
           style={[
             styles.coverBox,
@@ -450,7 +473,7 @@ export default function HostPhotosScreen() {
         >
           {data.coverPhoto ? (
             <Image
-              accessibilityLabel="Foto principal do espaço"
+              accessibilityLabel={isCare ? 'Foto de apresentação' : 'Foto principal do espaço'}
               source={{ uri: data.coverPhoto }}
               style={styles.coverImage}
             />
@@ -459,7 +482,9 @@ export default function HostPhotosScreen() {
               <View style={styles.coverIcon}>
                 <Icon color={theme.colors.button} name="add_a_photo" size={theme.icon.large} />
               </View>
-              <Text style={styles.coverLabel}>Foto principal (Capa)</Text>
+              <Text style={styles.coverLabel}>
+                {isCare ? 'Foto de apresentação' : 'Foto principal (Capa)'}
+              </Text>
             </>
           )}
           {/* A capa já enviada não pode ser trocada: o back-end só adiciona fotos, e a primeira
@@ -500,18 +525,23 @@ export default function HostPhotosScreen() {
           </View>
         ) : null}
 
-        <Text style={styles.sectionTitle}>Foto dos Cômodos</Text>
-        <View style={styles.roomsRow}>
-          {ROOMS.map((room) => (
-            <PhotoTile
-              key={room.key}
-              label={room.label}
-              onPick={() => handlePickRoom(room.key)}
-              onRemove={() => handleRemoveRoom(room.key)}
-              uri={data.roomPhotos[room.key]}
-            />
-          ))}
-        </View>
+        {/* Cômodos são do espaço do Host */}
+        {isCare ? null : (
+          <>
+            <Text style={styles.sectionTitle}>Foto dos Cômodos</Text>
+            <View style={styles.roomsRow}>
+              {ROOMS.map((room) => (
+                <PhotoTile
+                  key={room.key}
+                  label={room.label}
+                  onPick={() => handlePickRoom(room.key)}
+                  onRemove={() => handleRemoveRoom(room.key)}
+                  uri={data.roomPhotos[room.key]}
+                />
+              ))}
+            </View>
+          </>
+        )}
 
         <View
           onLayout={(event) => {
@@ -520,7 +550,7 @@ export default function HostPhotosScreen() {
           style={styles.card}
         >
           <Text accessibilityRole="header" style={styles.cardTitle}>
-            Localização do Espaço
+            {isCare ? 'Seu endereço' : 'Localização do Espaço'}
           </Text>
 
           <Text style={styles.fieldLabel}>CEP</Text>
@@ -639,14 +669,17 @@ export default function HostPhotosScreen() {
             </View>
           </View>
 
-          <View style={styles.map}>
-            <Icon color={theme.colors.button} name="location_on" size={theme.icon.huge} />
-            <View style={styles.mapNote}>
-              <Text style={styles.mapNoteText}>
-                Apenas bairro e raio aproximado (500m) aparecem na busca
-              </Text>
+          {/* O mapa fala do endereço do espaço na busca de hospedagem */}
+          {isCare ? null : (
+            <View style={styles.map}>
+              <Icon color={theme.colors.button} name="location_on" size={theme.icon.huge} />
+              <View style={styles.mapNote}>
+                <Text style={styles.mapNoteText}>
+                  Apenas bairro e raio aproximado (500m) aparecem na busca
+                </Text>
+              </View>
             </View>
-          </View>
+          )}
         </View>
 
         <View

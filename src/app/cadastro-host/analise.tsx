@@ -6,17 +6,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../components/Button';
 import { Icon, IconName } from '../../components/Icon';
 import { StatusPill } from '../../components/StatusPill';
+import { isCareKind, PROVIDER_LABELS, ProviderKind } from '../../constants/hostRegistration';
 import { theme } from '../../constants/theme';
 import { useHostRegistration } from '../../context/HostRegistrationContext';
 import { useHostProfile } from '../../hooks/useHostProfile';
 import type { HostValidationStatus } from '../../services/host-registration';
 
 // O que acontece depois do envio, segundo os documentos do produto (HPET10 e HPET20b)
-const NEXT_STEPS = [
-  'Seu perfil só aparece nas buscas depois da aprovação.',
-  'Você só recebe solicitações de reserva depois da aprovação.',
-  'Se o cadastro for rejeitado, você recebe um aviso com o motivo.',
-];
+function nextSteps(kind: ProviderKind): string[] {
+  return [
+    'Seu perfil só aparece nas buscas depois da aprovação.',
+    isCareKind(kind)
+      ? 'Você só recebe solicitações de visita ou passeio depois da aprovação.'
+      : 'Você só recebe solicitações de reserva depois da aprovação.',
+    'Se o cadastro for rejeitado, você recebe um aviso com o motivo.',
+  ];
+}
 
 type StatusView = {
   icon: IconName;
@@ -28,37 +33,42 @@ type StatusView = {
   showNextSteps: boolean;
 };
 
-// Texto e cores de cada situação do cadastro. Recém-enviado e em análise são a mesma: pendente
-const VIEWS: Record<Exclude<HostValidationStatus, 'draft'>, StatusView> = {
-  pending: {
-    icon: 'hourglass_top',
-    title: 'Cadastro enviado para análise',
-    subtitle:
-      'Recebemos o seu cadastro de Anfitrião. Nossa equipe vai analisar os dados e as fotos do seu espaço.',
-    pill: 'Pendente de validação',
-    pillColor: theme.colors.subtitle,
-    pillBackground: theme.colors.selectedTint,
-    showNextSteps: true,
-  },
-  approved: {
-    icon: 'check',
-    title: 'Cadastro aprovado',
-    subtitle: 'Seu cadastro de Anfitrião foi aprovado.',
-    pill: 'Aprovado',
-    pillColor: theme.colors.green,
-    pillBackground: theme.colors.greenTint,
-    showNextSteps: false,
-  },
-  rejected: {
-    icon: 'close',
-    title: 'Cadastro não aprovado',
-    subtitle: 'Seu cadastro de Anfitrião não foi aprovado.',
-    pill: 'Não aprovado',
-    pillColor: theme.colors.error,
-    pillBackground: theme.colors.iconBackground,
-    showNextSteps: false,
-  },
-};
+// Texto e cores de cada situação do cadastro. Recém-enviado e em análise são a mesma: pendente.
+// O papel no texto vem do tipo do cadastro (Anfitrião, Pet Sitter ou Pet Walker)
+function statusViews(kind: ProviderKind): Record<Exclude<HostValidationStatus, 'draft'>, StatusView> {
+  const role = PROVIDER_LABELS[kind];
+  return {
+    pending: {
+      icon: 'hourglass_top',
+      title: 'Cadastro enviado para análise',
+      subtitle: isCareKind(kind)
+        ? `Recebemos o seu cadastro de ${role}. Nossa equipe vai analisar os seus dados e documentos.`
+        : `Recebemos o seu cadastro de ${role}. Nossa equipe vai analisar os dados e as fotos do seu espaço.`,
+      pill: 'Pendente de validação',
+      pillColor: theme.colors.subtitle,
+      pillBackground: theme.colors.selectedTint,
+      showNextSteps: true,
+    },
+    approved: {
+      icon: 'check',
+      title: 'Cadastro aprovado',
+      subtitle: `Seu cadastro de ${role} foi aprovado.`,
+      pill: 'Aprovado',
+      pillColor: theme.colors.green,
+      pillBackground: theme.colors.greenTint,
+      showNextSteps: false,
+    },
+    rejected: {
+      icon: 'close',
+      title: 'Cadastro não aprovado',
+      subtitle: `Seu cadastro de ${role} não foi aprovado.`,
+      pill: 'Não aprovado',
+      pillColor: theme.colors.error,
+      pillBackground: theme.colors.iconBackground,
+      showNextSteps: false,
+    },
+  };
+}
 
 export default function HostUnderReviewScreen() {
   const { reset } = useHostRegistration();
@@ -98,10 +108,10 @@ export default function HostUnderReviewScreen() {
         <Stack.Screen options={{ gestureEnabled: false }} />
         <View style={styles.content}>
           {state.status === 'loading' ? (
-            <ActivityIndicator accessibilityLabel="Consultando cadastro de anfitrião" color={theme.colors.button} />
+            <ActivityIndicator accessibilityLabel="Consultando cadastro de prestador" color={theme.colors.button} />
           ) : (
             <>
-              <Text style={styles.subtitle}>Não foi possível consultar o cadastro de anfitrião.</Text>
+              <Text style={styles.subtitle}>Não foi possível consultar o seu cadastro.</Text>
               <Button onPress={retry} title="Tentar novamente" />
               <Button onPress={goToProfile} title="Voltar ao Perfil" />
             </>
@@ -112,8 +122,10 @@ export default function HostUnderReviewScreen() {
   }
   const { profile } = state;
   if (!profile || profile.validationStatus === 'draft') return <Redirect href="/perfil" />;
-  const view = VIEWS[profile.validationStatus];
-  const isApproved = profile.validationStatus === 'approved';
+  const kind: ProviderKind = isCareKind(profile.providerType) ? profile.providerType : 'hotel';
+  const view = statusViews(kind)[profile.validationStatus];
+  // O painel é do Anfitrião: cuidador aprovado volta ao Perfil
+  const isApproved = profile.validationStatus === 'approved' && kind === 'hotel';
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -139,7 +151,7 @@ export default function HostUnderReviewScreen() {
             label={view.pill}
           />
           {view.showNextSteps
-            ? NEXT_STEPS.map((step) => (
+            ? nextSteps(kind).map((step) => (
                 <View key={step} style={styles.stepRow}>
                   <Icon color={theme.colors.button} name="check_circle" size={theme.icon.medium} />
                   <Text style={styles.stepText}>{step}</Text>

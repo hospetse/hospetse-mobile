@@ -38,6 +38,8 @@ Lista viva. Mova os itens entre as seções conforme o estado real, e apague da 
 - Itens da #472: testes próprios da Home (os estados de carregamento, vazio e erro já existem); navegação de "ver mais" e sino.
 - Fora dessas tasks: recuperar senha, textos de erro do design, ícone do `ErrorModal` em SVG e ESLint.
 
+- **Cuidador aprovado (#635):** falta a tela de disponibilidade (`PUT /api/v1/me/provider/availability`: cidade, bairros, horários, preço e duração do passeio). Sem ela, o Pet Sitter ou Pet Walker aprovado não aparece na busca. Também falta validar o cadastro no Expo Go contra a API (DT-53).
+
 ## Bloqueado ou dependente
 - **Login, busca e detalhe na web:** tokens ficam somente em memória durante a aba (DT-24). Atualizar a página encerra a sessão. Falta validar o fluxo completo contra as APIs publicadas.
 - **Teste do cadastro com PIN real:** o Auth agora envia o PIN por e-mail (PR !58, #517). Falta testar no Expo Go.

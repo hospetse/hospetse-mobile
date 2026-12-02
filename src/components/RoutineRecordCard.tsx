@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { theme } from '../constants/theme';
 import { formatTime, ROUTINE_LABEL, RoutineRecord } from '../utils/routineRecords';
 import { Icon } from './Icon';
@@ -35,6 +35,13 @@ export function RoutineRecordCard({ record }: RoutineRecordCardProps) {
                 {item.administeredAt ? ` às ${formatTime(item.administeredAt)}` : ''}
               </Text>
               <Text style={styles.value}>{item.description}</Text>
+              {item.photoUrl ? (
+                <Image
+                  accessibilityLabel={`Foto: ${ROUTINE_LABEL[item.type]}`}
+                  source={{ uri: item.photoUrl }}
+                  style={styles.photo}
+                />
+              ) : null}
             </View>
           ))
         : null}
@@ -75,5 +82,12 @@ const styles = StyleSheet.create({
     color: theme.colors.title,
     fontFamily: theme.fonts.regular,
     fontSize: theme.typography.body,
+  },
+  photo: {
+    aspectRatio: 4 / 3,
+    backgroundColor: theme.colors.skeleton,
+    borderRadius: theme.radius.badge,
+    marginTop: theme.spacing.small,
+    width: '100%',
   },
 });

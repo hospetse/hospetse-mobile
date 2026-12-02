@@ -27,6 +27,13 @@
       "expo-router",
       "expo-status-bar",
       "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "O Hospetse usa a câmera para você enviar fotos do pet ao Tutor durante a hospedagem.",
+          "microphonePermission": false
+        }
+      ],
       "@react-native-community/datetimepicker"
     ]
   }

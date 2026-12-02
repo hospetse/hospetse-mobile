@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../components/Button';
 import { ErrorModal } from '../../components/ErrorModal';
@@ -9,6 +9,7 @@ import { Icon } from '../../components/Icon';
 import { RoutineRecordCard } from '../../components/RoutineRecordCard';
 import { TimeField } from '../../components/TimeField';
 import { OptionCard } from '../../components/OptionCard';
+import { OutlineButton } from '../../components/OutlineButton';
 import { theme } from '../../constants/theme';
 import { HostStay, listInProgressHostStays } from '../../services/hostReservations';
 import {
@@ -16,8 +17,10 @@ import {
   listRoutineItems,
   RoutineItem,
   routineErrorMessage,
+  routinePhotoRejected,
   routineServerDetails,
 } from '../../services/hostRoutine';
+import { CameraPermissionError, PhotoTooLargeError, takePhoto, TakenPhoto } from '../../services/photo-picker';
 import { todayRecords } from '../../utils/routineRecords';
 import {
   EMPTY_ROUTINE,
@@ -32,6 +35,7 @@ import {
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 
 const LOAD_ERROR = 'Não foi possível carregar a rotina. Volte e tente de novo.';
+const PHOTO_REJECTED = 'Use uma foto JPEG, PNG ou WebP de até 5 MB.';
 
 // Registro da rotina diária pelo Host na hospedagem em andamento (HSP-PBI-050-TSK-02 #540)
 export default function RoutineScreen() {
@@ -44,6 +48,10 @@ export default function RoutineScreen() {
   const [saving, setSaving] = useState(false);
   const [savedMessage, setSavedMessage] = useState('');
   const [serverError, setServerError] = useState('');
+  // Foto opcional do estado atual do pet, enviada junto com o registro
+  const [photo, setPhoto] = useState<TakenPhoto | null>(null);
+  const [photoError, setPhotoError] = useState('');
+  const [cameraError, setCameraError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -80,16 +88,44 @@ export default function RoutineScreen() {
     if (Object.keys(found).length > 0) return;
     setSaving(true);
     try {
-      const result = await createRoutineRecord(stay.id, toRoutineBody(values, medicationRequired, now));
+      // A foto vai para o item "activities", que é obrigatório e sempre está no registro
+      const result = await createRoutineRecord(
+        stay.id,
+        toRoutineBody(values, medicationRequired, now),
+        photo ? { activityType: 'activities', file: photo } : undefined,
+      );
       setItems((current) => [...current, ...result.items]);
       setValues(EMPTY_ROUTINE);
+      setPhoto(null);
       setSavedMessage('Rotina registrada.');
     } catch (requestError) {
-      const fieldErrors = routineFieldErrors(routineServerDetails(requestError));
+      const details = routineServerDetails(requestError);
+      const fieldErrors = routineFieldErrors(details);
+      const rejected = routinePhotoRejected(details);
+      if (rejected) setPhotoError(PHOTO_REJECTED);
       if (Object.keys(fieldErrors).length > 0) setErrors(fieldErrors);
-      else setServerError(routineErrorMessage(requestError));
+      else if (!rejected) setServerError(routineErrorMessage(requestError));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function openCamera() {
+    setSavedMessage('');
+    try {
+      const taken = await takePhoto();
+      if (taken) {
+        setPhoto(taken);
+        setPhotoError('');
+      }
+    } catch (error) {
+      if (error instanceof CameraPermissionError) {
+        setCameraError('Libere o acesso à câmera nas configurações do aparelho para fotografar o pet.');
+      } else if (error instanceof PhotoTooLargeError) {
+        setPhotoError('A foto passa de 5 MB. Tire outra.');
+      } else {
+        setCameraError('Não foi possível abrir a câmera. Tente de novo.');
+      }
     }
   }
 
@@ -166,6 +202,41 @@ export default function RoutineScreen() {
                   />
                 </View>
               ) : null}
+              <View style={styles.photoSection}>
+                <Text style={styles.sectionTitle}>Foto do pet</Text>
+                <Text style={styles.hint}>Opcional. O Tutor vê a foto junto com a rotina.</Text>
+                {photo ? (
+                  <>
+                    <Image accessibilityLabel="Foto do pet para a rotina" source={{ uri: photo.uri }} style={styles.preview} />
+                    <View style={styles.options}>
+                      <View style={styles.photoAction}>
+                        <OutlineButton icon="photo_camera" onPress={openCamera} title="Tirar outra" />
+                      </View>
+                      <View style={styles.photoAction}>
+                        <OutlineButton
+                          icon="delete"
+                          onPress={() => {
+                            setPhoto(null);
+                            setPhotoError('');
+                          }}
+                          title="Remover"
+                        />
+                      </View>
+                    </View>
+                  </>
+                ) : (
+                  <TouchableOpacity
+                    accessibilityLabel="Tirar foto do pet"
+                    accessibilityRole="button"
+                    onPress={openCamera}
+                    style={styles.cameraArea}
+                  >
+                    <Icon color={theme.colors.button} name="photo_camera" size={theme.icon.huge} />
+                    <Text style={styles.cameraText}>Tirar foto do pet</Text>
+                  </TouchableOpacity>
+                )}
+                {photoError ? <Text style={styles.photoError}>{photoError}</Text> : null}
+              </View>
               <Button loading={saving} onPress={save} title="Salvar rotina" />
               <Text style={styles.sectionTitle}>Registros de hoje</Text>
               {records.length === 0 ? (
@@ -182,6 +253,12 @@ export default function RoutineScreen() {
         onClose={() => setServerError('')}
         title="Rotina não salva"
         visible={serverError !== ''}
+      />
+      <ErrorModal
+        message={cameraError}
+        onClose={() => setCameraError('')}
+        title="Câmera indisponível"
+        visible={cameraError !== ''}
       />
     </SafeAreaView>
   );
@@ -252,6 +329,42 @@ const styles = StyleSheet.create({
   options: {
     flexDirection: 'row',
     gap: theme.spacing.small,
+  },
+  photoSection: {
+    borderTopColor: theme.colors.divider,
+    borderTopWidth: 1,
+    gap: theme.spacing.small,
+    paddingTop: theme.spacing.medium,
+  },
+  cameraArea: {
+    alignItems: 'center',
+    aspectRatio: 4 / 3,
+    backgroundColor: theme.colors.white,
+    borderColor: theme.colors.button,
+    borderRadius: theme.radius.card,
+    borderStyle: 'dashed',
+    borderWidth: 1,
+    gap: theme.spacing.small,
+    justifyContent: 'center',
+  },
+  cameraText: {
+    color: theme.colors.button,
+    fontFamily: theme.fonts.bold,
+    fontSize: theme.typography.button,
+  },
+  preview: {
+    aspectRatio: 4 / 3,
+    backgroundColor: theme.colors.skeleton,
+    borderRadius: theme.radius.card,
+    width: '100%',
+  },
+  photoAction: {
+    flex: 1,
+  },
+  photoError: {
+    color: theme.colors.error,
+    fontFamily: theme.fonts.regular,
+    fontSize: theme.typography.caption,
   },
   messageText: {
     color: theme.colors.text,

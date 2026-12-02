@@ -37,6 +37,7 @@ jest.mock('../src/context/SessionContext', () => ({
 
 jest.mock('../src/services/host-registration', () => ({
   getHostProfile: jest.fn().mockResolvedValue(null),
+  getProviderProfile: jest.fn().mockResolvedValue(null),
 }));
 
 const mockedPets = usePets as jest.Mock;

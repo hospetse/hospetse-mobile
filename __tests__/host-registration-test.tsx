@@ -531,7 +531,8 @@ describe('entrada do anfitrião', () => {
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/perfil'));
     expect(screen.queryByText('Cadastro aprovado')).toBeNull();
-    expect(mockedGet.mock.calls).toEqual([['/api/v1/me/host']]);
+    // Sem cadastro de Host, o app também procura o de cuidador (#635). O saldo nunca é buscado
+    expect(mockedGet.mock.calls).toEqual([['/api/v1/me/host'], ['/api/v1/me/provider']]);
   });
 
   test('acesso direto de Host pendente abre a análise sem buscar saldo', async () => {
